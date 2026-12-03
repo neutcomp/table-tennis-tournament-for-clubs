@@ -1014,6 +1014,10 @@ final class TTTC_Public {
 					<?php esc_html_e( 'Table tennis tournament', 'table-tennis-tournament-for-clubs' ); ?></p>
 				<h1><?php echo esc_html( $title ); ?></h1>
 				<p class="tttc-public-tournament__date"><?php echo esc_html( $this->display_date_time( $stored_date, $stored_time ) ); ?></p>
+				<?php if ( $max_players > 0 ) : ?>
+				<?php /* translators: %d is the maximum number of players. */ ?>
+				<p class="tttc-public-tournament__max-players"><?php printf( esc_html__( 'Maximum players: %d', 'table-tennis-tournament-for-clubs' ), $max_players ); ?></p>
+				<?php endif; ?>
 			</div>
 			<?php if ( $page_url && ! $is_active && ! $is_signup_confirmation ) : ?>
 			<img class="tttc-public-tournament__qr" data-tttc-qr="<?php echo esc_attr( $page_url ); ?>" width="200" height="200"
@@ -1025,10 +1029,6 @@ final class TTTC_Public {
 		<section class="tttc-public-tournament__description">
 			<?php echo wpautop( esc_html( $description ) ); ?>
 		</section>
-		<?php endif; ?>
-		<?php if ( $max_players > 0 ) : ?>
-		<?php /* translators: %d is the maximum number of players. */ ?>
-		<p><?php printf( esc_html__( 'Maximum players: %d', 'table-tennis-tournament-for-clubs' ), $max_players ); ?></p>
 		<?php endif; ?>
 		<?php if ( 'not_joining' === $signup_state ) : ?>
 			<section class="tttc-public-tournament__signup" aria-labelledby="tttc-not-joining-heading">
