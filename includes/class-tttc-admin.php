@@ -1271,6 +1271,13 @@ final class TTTC_Admin {
 			return;
 		}
 
+		if ( '' === $query->get( 'orderby' ) && ! isset( $_GET['orderby'] ) ) {
+			$query->set( 'meta_key', TTTC_Plugin::TOURNAMENT_META_DATE );
+			$query->set( 'meta_type', 'DATE' );
+			$query->set( 'orderby', 'meta_value' );
+			$query->set( 'order', 'DESC' );
+		}
+
 		$month = $query->get( 'm' );
 		if ( ! preg_match( '/^([0-9]{4})(0[1-9]|1[0-2])$/', (string) $month, $matches ) ) {
 			return;
