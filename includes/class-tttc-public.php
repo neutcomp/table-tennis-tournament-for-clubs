@@ -950,6 +950,8 @@ final class TTTC_Public {
 		$stored_time = get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_TIME, true );
 		$status      = get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_STATUS, true );
 		$description = get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_DESCRIPTION, true );
+		$max_players = (int) get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_MAX_PLAYERS, true );
+		$capacity = $this->signup_capacity( $tournament_id );
 		$is_active         = 'active' === $status;
 		$signup_state = sanitize_key( get_query_var( 'tttc_signup' ) );
 		$is_signup_confirmation = in_array( $signup_state, array( 'success', 'not_joining', 'unsubscribed', 'unsubscribe_failed' ), true );
@@ -1024,6 +1026,10 @@ final class TTTC_Public {
 			<?php echo wpautop( esc_html( $description ) ); ?>
 		</section>
 		<?php endif; ?>
+		<?php if ( $max_players > 0 ) : ?>
+		<?php /* translators: %d is the maximum number of players. */ ?>
+		<p><?php printf( esc_html__( 'Maximum players: %d', 'table-tennis-tournament-for-clubs' ), $max_players ); ?></p>
+		<?php endif; ?>
 		<?php if ( 'not_joining' === $signup_state ) : ?>
 			<section class="tttc-public-tournament__signup" aria-labelledby="tttc-not-joining-heading">
 				<h2 id="tttc-not-joining-heading"><?php esc_html_e( 'Thank you for letting us know.', 'table-tennis-tournament-for-clubs' ); ?></h2>
@@ -1041,6 +1047,10 @@ final class TTTC_Public {
 				<h2 id="tttc-unsubscribe-failed-heading"><?php esc_html_e( 'Could not unsubscribe.', 'table-tennis-tournament-for-clubs' ); ?></h2>
 				<p role="status"><?php esc_html_e( 'This link is invalid or unsubscribing is no longer available.', 'table-tennis-tournament-for-clubs' ); ?></p>
 			</section>
+		<?php elseif ( $this->is_signup_open( $tournament_id ) && 'full' === $capacity ) : ?>
+			<p class="tttc-public-notice" role="status"><?php esc_html_e( 'The maximum number of players has been reached.', 'table-tennis-tournament-for-clubs' ); ?></p>
+		<?php elseif ( $this->is_signup_open( $tournament_id ) && 'error' === $capacity ) : ?>
+			<p class="tttc-public-notice" role="alert"><?php esc_html_e( 'Signup availability could not be checked. Please try again later.', 'table-tennis-tournament-for-clubs' ); ?></p>
 		<?php elseif ( $this->is_signup_open( $tournament_id ) ) : ?>
 			<?php $this->render_signup_form( $tournament_id ); ?>
 		<?php elseif ( 'upcoming' === $status ) : ?>
@@ -1628,6 +1638,33 @@ final class TTTC_Public {
 		return $date_object && $date_object->format( 'Y-m-d' ) === $date && $date > current_time( 'Y-m-d' );
 	}
 
+	private function signup_capacity( $tournament_id ) {
+		$maximum = (int) get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_MAX_PLAYERS, true );
+		if ( $maximum < 1 ) {
+			return 'open';
+		}
+
+		global $wpdb;
+		$count = $wpdb->get_var( $wpdb->prepare(
+			"SELECT COUNT(DISTINCT assignments.player_id)
+			FROM %i AS assignments
+			INNER JOIN %i AS players ON players.ID = assignments.player_id
+			WHERE assignments.tournament_id = %d AND players.post_type = %s AND players.post_status = 'publish'
+			AND EXISTS (SELECT 1 FROM %i AS meta WHERE meta.post_id = players.ID AND meta.meta_key = %s AND meta.meta_value = '1')",
+			TTTC_Plugin::table_name(),
+			$wpdb->posts,
+			$tournament_id,
+			TTTC_Plugin::PLAYER_POST_TYPE,
+			$wpdb->postmeta,
+			TTTC_Plugin::PLAYER_META_ACTIVE
+		) );
+		if ( null === $count ) {
+			return 'error';
+		}
+
+		return (int) $count >= $maximum ? 'full' : 'open';
+	}
+
 	private function handle_signup( $tournament_id ) {
 		$this->handle_unsubscribe( $tournament_id );
 		$default_player_type = $this->signup_default_player_type( $tournament_id );
@@ -1743,73 +1780,97 @@ final class TTTC_Public {
 			return;
 		}
 
-		$players = get_posts( array(
-			'post_type'      => TTTC_Plugin::PLAYER_POST_TYPE,
-			'post_status'    => 'publish',
-			'posts_per_page' => 1,
-			'title'          => $this->signup_form['name'],
-			'meta_query'     => array(
-				array(
-					'key'     => TTTC_Plugin::PLAYER_META_EMAIL,
-					'value'   => $this->signup_form['email'],
-					'compare' => '=',
-				),
-				array(
-					'key'     => TTTC_Plugin::PLAYER_META_LASTNAME,
-					'value'   => $this->signup_form['lastname'],
-					'compare' => '=',
-				),
-			),
-		) );
-		$player = ! empty( $players ) ? $players[0] : null;
-
-		if ( $player ) {
-			$player_type = get_post_meta( $player->ID, TTTC_Plugin::PLAYER_META_TYPE, true );
-			$player_type = in_array( $player_type, array( 'senior', 'youth' ), true ) ? $player_type : 'senior';
-			if ( 'both' !== $tournament_type && $tournament_type !== $player_type ) {
-				$this->signup_error = __( 'An existing player with this name and email has a type that is not allowed for this tournament.', 'table-tennis-tournament-for-clubs' );
-				return;
-			}
-			if ( $show_ttapp_question ) {
-				update_post_meta( $player->ID, TTTC_Plugin::PLAYER_META_RATING, '' === $this->signup_form['rating'] ? '' : absint( $this->signup_form['rating'] ) );
-			}
-			update_post_meta( $player->ID, TTTC_Plugin::PLAYER_META_ACTIVE, '1' );
-			update_post_meta( $player->ID, TTTC_Plugin::PLAYER_META_LASTNAME, $this->signup_form['lastname'] );
-			if ( '' !== $this->signup_form['phone'] ) {
-				update_post_meta( $player->ID, TTTC_Plugin::PLAYER_META_PHONE, $this->signup_form['phone'] );
-			}
-		} else {
-			$player_id = wp_insert_post( array(
-				'post_type'   => TTTC_Plugin::PLAYER_POST_TYPE,
-				'post_status' => 'publish',
-				'post_title'  => $this->signup_form['name'],
-			), true );
-			if ( is_wp_error( $player_id ) ) {
-				$this->signup_error = __( 'The player could not be saved. Please try again.', 'table-tennis-tournament-for-clubs' );
-				return;
-			}
-			$player = get_post( $player_id );
-			update_post_meta( $player_id, TTTC_Plugin::PLAYER_META_RATING, '' === $this->signup_form['rating'] ? '' : absint( $this->signup_form['rating'] ) );
-			update_post_meta( $player_id, TTTC_Plugin::PLAYER_META_EMAIL, $this->signup_form['email'] );
-			update_post_meta( $player_id, TTTC_Plugin::PLAYER_META_ACTIVE, '1' );
-			update_post_meta( $player_id, TTTC_Plugin::PLAYER_META_GENDER, $this->signup_form['gender'] );
-			update_post_meta( $player_id, TTTC_Plugin::PLAYER_META_TYPE, $this->signup_form['type'] );
-			update_post_meta( $player_id, TTTC_Plugin::PLAYER_META_LASTNAME, $this->signup_form['lastname'] );
-			update_post_meta( $player_id, TTTC_Plugin::PLAYER_META_PHONE, $this->signup_form['phone'] );
-		}
-
 		global $wpdb;
-		$table    = TTTC_Plugin::table_name();
-		$assigned = $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE tournament_id = %d AND player_id = %d LIMIT 1', $table, $tournament_id, $player->ID ) );
-		$next_seed = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COALESCE( MAX( seed ), 0 ) FROM %i WHERE tournament_id = %d', $table, $tournament_id ) ) + 1;
-		$rating    = '' === $this->signup_form['rating'] ? null : absint( $this->signup_form['rating'] );
-		if ( ! $assigned && false === $wpdb->insert( $table, array( 'tournament_id' => $tournament_id, 'player_id' => $player->ID, 'rating' => $rating, 'seed' => $next_seed, 'created_at' => current_time( 'mysql', true ) ), array( '%d', '%d', '%d', '%d', '%s' ) ) ) {
-			$this->signup_error = __( 'The player was saved, but could not be added to the tournament. Please try again.', 'table-tennis-tournament-for-clubs' );
-			return;
+		$lock_name = 'tttc_signup_' . md5( TTTC_Plugin::table_name() . ':' . $tournament_id );
+		$locked = false;
+		// Serialize limited public signups so the last available place cannot be taken twice.
+		if ( (int) get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_MAX_PLAYERS, true ) > 0 ) {
+			$locked = '1' === (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, %d)', $lock_name, 10 ) );
+			if ( ! $locked ) {
+				$this->signup_error = __( 'Signup availability could not be checked. Please try again later.', 'table-tennis-tournament-for-clubs' );
+				return;
+			}
 		}
-		if ( $assigned ) {
-			$this->signup_error = __( 'You are already signed up for this tournament.', 'table-tennis-tournament-for-clubs' );
-			return;
+		try {
+			$capacity = $this->signup_capacity( $tournament_id );
+			if ( 'open' !== $capacity ) {
+				$this->signup_error = 'full' === $capacity
+					? __( 'The maximum number of players has been reached.', 'table-tennis-tournament-for-clubs' )
+					: __( 'Signup availability could not be checked. Please try again later.', 'table-tennis-tournament-for-clubs' );
+				return;
+			}
+
+			$players = get_posts( array(
+				'post_type'      => TTTC_Plugin::PLAYER_POST_TYPE,
+				'post_status'    => 'publish',
+				'posts_per_page' => 1,
+				'title'          => $this->signup_form['name'],
+				'meta_query'     => array(
+					array(
+						'key'     => TTTC_Plugin::PLAYER_META_EMAIL,
+						'value'   => $this->signup_form['email'],
+						'compare' => '=',
+					),
+					array(
+						'key'     => TTTC_Plugin::PLAYER_META_LASTNAME,
+						'value'   => $this->signup_form['lastname'],
+						'compare' => '=',
+					),
+				),
+			) );
+			$player = ! empty( $players ) ? $players[0] : null;
+
+			if ( $player ) {
+				$player_type = get_post_meta( $player->ID, TTTC_Plugin::PLAYER_META_TYPE, true );
+				$player_type = in_array( $player_type, array( 'senior', 'youth' ), true ) ? $player_type : 'senior';
+				if ( 'both' !== $tournament_type && $tournament_type !== $player_type ) {
+					$this->signup_error = __( 'An existing player with this name and email has a type that is not allowed for this tournament.', 'table-tennis-tournament-for-clubs' );
+					return;
+				}
+				if ( $show_ttapp_question ) {
+					update_post_meta( $player->ID, TTTC_Plugin::PLAYER_META_RATING, '' === $this->signup_form['rating'] ? '' : absint( $this->signup_form['rating'] ) );
+				}
+				update_post_meta( $player->ID, TTTC_Plugin::PLAYER_META_ACTIVE, '1' );
+				update_post_meta( $player->ID, TTTC_Plugin::PLAYER_META_LASTNAME, $this->signup_form['lastname'] );
+				if ( '' !== $this->signup_form['phone'] ) {
+					update_post_meta( $player->ID, TTTC_Plugin::PLAYER_META_PHONE, $this->signup_form['phone'] );
+				}
+			} else {
+				$player_id = wp_insert_post( array(
+					'post_type'   => TTTC_Plugin::PLAYER_POST_TYPE,
+					'post_status' => 'publish',
+					'post_title'  => $this->signup_form['name'],
+				), true );
+				if ( is_wp_error( $player_id ) ) {
+					$this->signup_error = __( 'The player could not be saved. Please try again.', 'table-tennis-tournament-for-clubs' );
+					return;
+				}
+				$player = get_post( $player_id );
+				update_post_meta( $player_id, TTTC_Plugin::PLAYER_META_RATING, '' === $this->signup_form['rating'] ? '' : absint( $this->signup_form['rating'] ) );
+				update_post_meta( $player_id, TTTC_Plugin::PLAYER_META_EMAIL, $this->signup_form['email'] );
+				update_post_meta( $player_id, TTTC_Plugin::PLAYER_META_ACTIVE, '1' );
+				update_post_meta( $player_id, TTTC_Plugin::PLAYER_META_GENDER, $this->signup_form['gender'] );
+				update_post_meta( $player_id, TTTC_Plugin::PLAYER_META_TYPE, $this->signup_form['type'] );
+				update_post_meta( $player_id, TTTC_Plugin::PLAYER_META_LASTNAME, $this->signup_form['lastname'] );
+				update_post_meta( $player_id, TTTC_Plugin::PLAYER_META_PHONE, $this->signup_form['phone'] );
+			}
+
+			$table    = TTTC_Plugin::table_name();
+			$assigned = $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE tournament_id = %d AND player_id = %d LIMIT 1', $table, $tournament_id, $player->ID ) );
+			$next_seed = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COALESCE( MAX( seed ), 0 ) FROM %i WHERE tournament_id = %d', $table, $tournament_id ) ) + 1;
+			$rating    = '' === $this->signup_form['rating'] ? null : absint( $this->signup_form['rating'] );
+			if ( ! $assigned && false === $wpdb->insert( $table, array( 'tournament_id' => $tournament_id, 'player_id' => $player->ID, 'rating' => $rating, 'seed' => $next_seed, 'created_at' => current_time( 'mysql', true ) ), array( '%d', '%d', '%d', '%d', '%s' ) ) ) {
+				$this->signup_error = __( 'The player was saved, but could not be added to the tournament. Please try again.', 'table-tennis-tournament-for-clubs' );
+				return;
+			}
+			if ( $assigned ) {
+				$this->signup_error = __( 'You are already signed up for this tournament.', 'table-tennis-tournament-for-clubs' );
+				return;
+			}
+		} finally {
+			if ( $locked ) {
+				$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock_name ) );
+			}
 		}
 
 		$this->send_signup_email( $tournament_id, $this->signup_form['email'], $player->ID );

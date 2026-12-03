@@ -743,6 +743,7 @@ final class TTTC_Admin {
 		$type   = get_post_meta( $post->ID, TTTC_Plugin::TOURNAMENT_META_TYPE, true );
 		$competition_format = TTTC_Plugin::get_tournament_competition_format( $post->ID );
 		$description = get_post_meta( $post->ID, TTTC_Plugin::TOURNAMENT_META_DESCRIPTION, true );
+		$max_players = get_post_meta( $post->ID, TTTC_Plugin::TOURNAMENT_META_MAX_PLAYERS, true );
 		$show_phone = get_post_meta( $post->ID, TTTC_Plugin::TOURNAMENT_META_SHOW_PHONE, true );
 		$show_phone = '' === $show_phone ? '0' : $show_phone;
 		$show_ttapp_question = get_post_meta( $post->ID, TTTC_Plugin::TOURNAMENT_META_SHOW_TTAPP_QUESTION, true );
@@ -815,6 +816,9 @@ final class TTTC_Admin {
 
 <section class="tttc-tournament-settings-section">
 	<h3><?php esc_html_e( 'Sign-up settings', 'table-tennis-tournament-for-clubs' ); ?></h3>
+<p><label for="tttc-max-players"><strong><?php esc_html_e( 'Maximum players (optional)', 'table-tennis-tournament-for-clubs' ); ?></strong></label><br>
+	<input type="number" id="tttc-max-players" name="tttc_max_players" min="1" step="1" value="<?php echo esc_attr( $max_players ); ?>"><br>
+	<span class="description"><?php esc_html_e( 'Leave blank for unlimited signups.', 'table-tennis-tournament-for-clubs' ); ?></span></p>
 <p><label for="tttc-not-joining-email"><strong><?php esc_html_e( 'Email tournament leader', 'table-tennis-tournament-for-clubs' ); ?></strong></label><br>
 	<input type="email" class="regular-text" id="tttc-not-joining-email" name="tttc_not_joining_email" value="<?php echo esc_attr( $tournament_leader_email ); ?>" required></p>
 <p><label><input type="checkbox" name="tttc_show_phone" value="1" <?php checked( '1', $show_phone ); ?>>
@@ -1016,6 +1020,14 @@ final class TTTC_Admin {
 		if ( ! is_email( $tournament_leader_email ) ) {
 			wp_die( esc_html__( 'Enter a valid tournament leader email address.', 'table-tennis-tournament-for-clubs' ) );
 		}
+		$max_players = isset( $_POST['tttc_max_players'] ) ? wp_unslash( $_POST['tttc_max_players'] ) : '';
+		if ( ! is_string( $max_players ) ) {
+			wp_die( esc_html__( 'Enter a valid maximum number of players.', 'table-tennis-tournament-for-clubs' ) );
+		}
+		$max_players = trim( $max_players );
+		if ( '' !== $max_players && ( ! preg_match( '/^[0-9]+$/', $max_players ) || (int) $max_players < 1 || (string) (int) $max_players !== ltrim( $max_players, '0' ) ) ) {
+			wp_die( esc_html__( 'Enter a valid maximum number of players.', 'table-tennis-tournament-for-clubs' ) );
+		}
 		$date   = isset( $_POST['tttc_date'] ) ? sanitize_text_field( wp_unslash( $_POST['tttc_date'] ) ) : '';
 		$time   = isset( $_POST['tttc_time'] ) ? sanitize_text_field( wp_unslash( $_POST['tttc_time'] ) ) : '';
 		$date_object = DateTime::createFromFormat( 'Y-m-d', $date );
@@ -1063,6 +1075,7 @@ final class TTTC_Admin {
 		$tikkie_url = isset( $_POST['tttc_tikkie_url'] ) ? esc_url_raw( wp_unslash( $_POST['tttc_tikkie_url'] ) ) : '';
 		$unsubscribe_possible = isset( $_POST['tttc_unsubscribe_possible'] ) ? '1' : '0';
 		update_post_meta( $post_id, TTTC_Plugin::TOURNAMENT_META_DESCRIPTION, $description );
+		update_post_meta( $post_id, TTTC_Plugin::TOURNAMENT_META_MAX_PLAYERS, '' === $max_players ? '' : (int) $max_players );
 		update_post_meta( $post_id, TTTC_Plugin::TOURNAMENT_META_SHOW_PHONE, $show_phone );
 		update_post_meta( $post_id, TTTC_Plugin::TOURNAMENT_META_SHOW_TTAPP_QUESTION, $show_ttapp_question );
 		update_post_meta( $post_id, TTTC_Plugin::TOURNAMENT_META_ASK_JOINING, $ask_joining );
@@ -1376,6 +1389,7 @@ final class TTTC_Admin {
 			TTTC_Plugin::TOURNAMENT_META_GROUP_DISTRIBUTION,
 			TTTC_Plugin::TOURNAMENT_META_NO_FOLLOW_UP,
 			TTTC_Plugin::TOURNAMENT_META_DESCRIPTION,
+			TTTC_Plugin::TOURNAMENT_META_MAX_PLAYERS,
 			TTTC_Plugin::TOURNAMENT_META_SHOW_PHONE,
 			TTTC_Plugin::TOURNAMENT_META_SHOW_TTAPP_QUESTION,
 			TTTC_Plugin::LEGACY_TOURNAMENT_META_HIDE_TTAPP_QUESTION,

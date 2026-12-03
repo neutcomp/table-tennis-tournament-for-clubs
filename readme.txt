@@ -2,9 +2,9 @@
 Contributors: neutcomp
 Tags: table tennis, tournament, players, clubs
 Requires at least: 6.3
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.2.2
+Stable tag: 2.2.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -23,6 +23,7 @@ Player emails are stored for club administration and are not shown in public sho
 * Per-tournament group distribution setting for snake-style seeding or consecutive top-to-bottom ranked groups.
 * Per-tournament option to show a required phone number field on the signup form.
 * Per-tournament option to show or hide the TTapp rating question on the signup form.
+* Optional per-tournament maximum number of players for public signups.
 * Optional per-tournament attendance question with email notifications for people who cannot attend.
 * Show a player's reason for declining by hovering over their red-highlighted row in Tournament Players.
 * Optional Tikkie QR-code registration payments with a fee and direct payment link; configure a bank account for manual transfers.
@@ -67,6 +68,8 @@ The "Groups of 3 → A/B/C placement pools" competition format is available from
 Each published tournament title links to `/{tournament-url-base}/{tournament-name}/{DD-MM-YYYY}`. The default URL base is `toernooi`; change it under Settings > Table Tennis > URLs. The public tournament page lists active assigned players and shows their ratings only when the tournament asks for the TTapp rating during signup. When a tournament asks whether visitors are joining, logged-in WordPress users also see people who declined at the end of the list; hovering over a name shows their reason when provided. It distributes players into groups using the tournament group rules and shows every round-robin match in each group. Group matches are organized into tabs; A/B/C placement-pool tournaments have separate tabs for preliminary groups, then a Pools tab with nested tabs for each pool and shared tabs for crossover match stages. Standard schedules are available for 4 to 28 players; the A/B/C placement-pool format supports 9 or more players.
 
 Upcoming tournament pages also accept player signups. A new signup creates an active player and assigns them to the tournament. If the same name and email already exist, the existing player's rating is updated, the player is reactivated, and the player is assigned to the tournament without creating a duplicate. The tournament's player type restriction is enforced. Tournaments can optionally first ask whether the visitor is joining; a "No" response collects their name, email, and an optional reason, then emails the configured tournament contact and records the response. In Tournament Players, players who declined are highlighted in red; hover over their row to see a reason when one was provided.
+
+Organizers can set an optional maximum number of players in the tournament's sign-up settings. The maximum appears below the description, and public signup closes when that many active, published players are assigned. Removing or deactivating a player makes a place available again. Administrators can still manage assignments manually, including above the maximum. Duplicated tournaments retain the maximum.
 
 Players must provide an email address when signing up. A tournament can require a phone number by enabling the telephone field; when the field is hidden, no phone number is collected. The TTapp rating question can also be shown or hidden per tournament. After a successful signup, the plugin sends an HTML confirmation email using the sender address, subject, and body configured under Settings > Table Tennis. When payment details are enabled for the tournament, the email appends the registration fee and configured payment instructions, including the uploaded QR-code image and optional direct payment link. The success page also shows configured payment instructions. Signup closes at the start of the tournament date in the WordPress site's local timezone; expired tournaments show a disabled signup button. Tournament times use the 24-hour `HH:MM` format. The email subject and body support `[tournament-name]`, `[tournament-date]`, `[tournament-time]`, and `[tournament-link]`. Email delivery does not undo a saved signup.
 
@@ -118,6 +121,9 @@ Player phone numbers are stored with player records and available to administrat
 Tournament QR codes are generated in the visitor's browser using JavaScript included with the plugin. Viewing a tournament page does not request a QR-code image from an external service.
 
 == Changelog ==
+
+= 2.2.3 =
+* Add an optional player limit for public tournament signups.
 
 = 2.2.2 =
 * Hide participant ratings when a tournament does not ask for them during signup.

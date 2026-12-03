@@ -27,6 +27,24 @@ msgstr "Telefoonnummer"
 msgid "Description"
 msgstr "Beschrijving"
 
+msgid "Maximum players (optional)"
+msgstr "Maximumaantal spelers (optioneel)"
+
+msgid "Leave blank for unlimited signups."
+msgstr "Laat leeg voor een onbeperkt aantal inschrijvingen."
+
+msgid "Enter a valid maximum number of players."
+msgstr "Vul een geldig maximumaantal spelers in."
+
+msgid "Maximum players: %d"
+msgstr "Maximumaantal spelers: %d"
+
+msgid "The maximum number of players has been reached."
+msgstr "Het maximumaantal spelers is bereikt."
+
+msgid "Signup availability could not be checked. Please try again later."
+msgstr "De beschikbaarheid voor inschrijving kon niet worden gecontroleerd. Probeer het later opnieuw."
+
 msgid "Show telephone when signing up"
 msgstr "Toon telefoonnummer bij inschrijving"
 
