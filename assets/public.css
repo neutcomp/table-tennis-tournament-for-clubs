@@ -442,6 +442,10 @@ ul.tttc-breadcrumbs__list > li::after {
   margin: 0;
 }
 
+.tttc-public-tournament__max-players {
+  margin: 8px 0 0;
+}
+
 .tttc-public-tournament__signup h2 {
   color: #1d2327;
   font-size: 28px;
