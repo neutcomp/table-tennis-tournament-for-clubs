@@ -278,6 +278,20 @@
   margin-top: 28px;
 }
 
+.tttc-assignment-search {
+  margin: 16px 0 0;
+}
+
+.tttc-assignment-search label {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.tttc-assignment-search input {
+  max-width: 100%;
+  width: 360px;
+}
+
 .tttc-player-type-tabs {
   margin-top: 16px;
 }
@@ -287,6 +301,10 @@
 }
 
 .tttc-assignment-form tr.tttc-row-hidden-by-type {
+  display: none;
+}
+
+.tttc-assignment-form tr.tttc-row-hidden-by-search {
   display: none;
 }
 

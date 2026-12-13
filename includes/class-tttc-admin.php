@@ -3265,6 +3265,10 @@ final class TTTC_Admin {
 		<p>
 			<?php esc_html_e( 'Select the active players who will participate in this tournament.', 'table-tennis-tournament-for-clubs' ); ?>
 		</p>
+		<p class="tttc-assignment-search">
+			<label for="tttc-player-search"><?php esc_html_e( 'Search players', 'table-tennis-tournament-for-clubs' ); ?></label>
+			<input type="search" id="tttc-player-search" class="regular-text" autocomplete="off">
+		</p>
 		<div class="nav-tab-wrapper tttc-player-type-tabs" role="group"
 			aria-label="<?php esc_attr_e( 'Player type', 'table-tennis-tournament-for-clubs' ); ?>">
 			<?php if ( 'both' === $tournament_type ) : ?>
@@ -3296,6 +3300,7 @@ final class TTTC_Admin {
 						$player_type = $player_type ? $player_type : 'senior';
 						$is_assigned = in_array( $player->ID, $assigned, true );
 						$type_mismatch = 'both' !== $tournament_type && $player_type !== $tournament_type;
+						$player_display_name = TTTC_Plugin::get_player_name( $player );
 						$player_name = strtolower( preg_replace( '/\s+/', ' ', trim( $player->post_title ) ) );
 						$player_email = strtolower( sanitize_email( get_post_meta( $player->ID, TTTC_Plugin::PLAYER_META_EMAIL, true ) ) );
 						$lookup_key = wp_json_encode( array( $player_email, $player_name ) );
@@ -3310,11 +3315,12 @@ final class TTTC_Admin {
 						}
 						?>
 				<tr data-type="<?php echo esc_attr( $player_type ); ?>"
+					data-search="<?php echo esc_attr( $player_display_name ); ?>"
 					class="<?php echo esc_attr( implode( ' ', $row_classes ) ); ?>"<?php if ( '' !== $not_joining_reason ) : ?>
 					title="<?php echo esc_attr( $not_joining_reason ); ?>"<?php endif; ?>>
 					<th class="check-column"><input type="checkbox" name="player_ids[]"
 							value="<?php echo esc_attr( $player->ID ); ?>" <?php checked( $is_assigned ); ?>></th>
-					<td><?php echo esc_html( TTTC_Plugin::get_player_name( $player ) ); ?><?php if ( $is_not_joining ) : ?><span
+					<td><?php echo esc_html( $player_display_name ); ?><?php if ( $is_not_joining ) : ?><span
 							class="screen-reader-text"><?php esc_html_e( 'Reported as not joining', 'table-tennis-tournament-for-clubs' ); ?></span><?php endif; ?></td>
 					<td><?php echo esc_html( get_post_meta( $player->ID, TTTC_Plugin::PLAYER_META_RATING, true ) ); ?></td>
 					<td><?php echo esc_html( get_post_meta( $player->ID, TTTC_Plugin::PLAYER_META_EMAIL, true ) ); ?></td>

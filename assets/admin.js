@@ -48,6 +48,22 @@
 		);
 	});
 
+	$(document).on("input", "#tttc-player-search", function () {
+		var searchTerms = $.trim($(this).val().toLowerCase())
+			.replace(/\s+/g, " ")
+			.split(" ")
+			.filter(Boolean);
+		var $form = $(this).closest(".tttc-assignment-form");
+
+		$form.find("tbody tr").each(function () {
+			var playerName = String($(this).attr("data-search") || "").toLowerCase();
+			var matchesSearch = searchTerms.every(function (term) {
+				return playerName.includes(term);
+			});
+			$(this).toggleClass("tttc-row-hidden-by-search", !matchesSearch);
+		});
+	});
+
 	$(document).on("click", ".tttc-player-type-tab", function () {
 		var $tab = $(this);
 		var $form = $tab.closest(".tttc-assignment-form");
