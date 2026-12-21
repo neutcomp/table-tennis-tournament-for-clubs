@@ -3629,7 +3629,7 @@ final class TTTC_Admin {
 				<tr>
 					<th class="check-column"><input type="radio" name="keep_player_id"
 							value="<?php echo esc_attr( $player_id ); ?>" <?php checked( 0 === $index ); ?> required></th>
-					<td><?php echo esc_html( get_the_title( $player_id ) ); ?></td>
+					<td><?php echo esc_html( TTTC_Plugin::get_player_name( $player_id ) ); ?></td>
 					<td><?php echo esc_html( get_post_meta( $player_id, TTTC_Plugin::PLAYER_META_RATING, true ) ); ?></td>
 					<td><?php echo esc_html( get_post_meta( $player_id, TTTC_Plugin::PLAYER_META_EMAIL, true ) ); ?></td>
 					<td>
