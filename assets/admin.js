@@ -42,15 +42,10 @@
 	});
 
 	$(document).on("change", ".tttc-select-all", function () {
-		var $players = $(
-			'.tttc-assignment-form tbody input[type="checkbox"]:not(:disabled)',
-		).prop(
+		$('.tttc-assignment-form tbody input[type="checkbox"]:not(:disabled)').prop(
 			"checked",
 			this.checked,
 		);
-		if ($players.length) {
-			$players.first().trigger("change");
-		}
 	});
 
 	$(document).on("input", "#tttc-player-search", function () {
@@ -124,17 +119,17 @@
 	);
 
 	$(document).ready(function () {
-		var $assignmentPreview = $(".tttc-group-preview");
-		if ($assignmentPreview.length) {
-			var $previewContent = $assignmentPreview.find(
+		var $groupPreview = $(".tttc-group-preview");
+		if ($groupPreview.length) {
+			var $previewContent = $groupPreview.find(
 				".tttc-group-preview-content",
 			);
 			var config;
 			try {
-				config = JSON.parse($assignmentPreview.attr("data-config"));
+				config = JSON.parse($groupPreview.attr("data-config"));
 			} catch (error) {
 				$previewContent.text(
-					$assignmentPreview.attr("data-invalid-message"),
+					$groupPreview.attr("data-invalid-message"),
 				);
 			}
 
@@ -142,41 +137,22 @@
 				if (!config) {
 					return;
 				}
-				var selectedPlayers = $(".tttc-assignment-form tbody tr")
-					.filter(function () {
-						return $(this).find('input[name="player_ids[]"]').prop("checked");
-					})
+				var selectedPlayers = $(".tttc-seed-list li")
 					.map(function () {
-						var $row = $(this);
-						var seed = $row.attr("data-seed");
 						return {
-							name: String($row.attr("data-preview-name") || ""),
-							sortName: String($row.attr("data-sort-name") || ""),
-							rating: Number($row.attr("data-rating")) || 0,
-							seed: seed ? Number(seed) : null,
+							name: String($(this).attr("data-preview-name") || ""),
 						};
 					})
 					.get();
 
 				if (!selectedPlayers.length) {
-					$previewContent.text($assignmentPreview.attr("data-empty-message"));
+					$previewContent.text($groupPreview.attr("data-empty-message"));
 					return;
 				}
 				if (!config.validGroupSizes) {
-					$previewContent.text($assignmentPreview.attr("data-invalid-message"));
+					$previewContent.text($groupPreview.attr("data-invalid-message"));
 					return;
 				}
-
-				selectedPlayers.sort(function (first, second) {
-					if (null !== first.seed && null !== second.seed) {
-						return first.seed - second.seed;
-					}
-					if (null !== first.seed || null !== second.seed) {
-						return null !== first.seed ? -1 : 1;
-					}
-					var ratingDifference = second.rating - first.rating;
-					return ratingDifference || first.sortName.localeCompare(second.sortName);
-				});
 
 				var groupSizes = null;
 				if (config.placementFormat && selectedPlayers.length >= 9) {
@@ -201,7 +177,7 @@
 							return total + size;
 						}, 0) !== selectedPlayers.length)
 				) {
-					$previewContent.text($assignmentPreview.attr("data-invalid-message"));
+					$previewContent.text($groupPreview.attr("data-invalid-message"));
 					return;
 				}
 
@@ -219,7 +195,7 @@
 						}
 					}
 					if (!groupCount) {
-						$previewContent.text($assignmentPreview.attr("data-invalid-message"));
+						$previewContent.text($groupPreview.attr("data-invalid-message"));
 						return;
 					}
 				}
@@ -282,7 +258,7 @@
 					var $group = $("<section>").addClass("tttc-group-preview-group");
 					$("<h4>")
 						.text(
-							$assignmentPreview.attr("data-group-label") +
+							$groupPreview.attr("data-group-label") +
 								" " +
 								(index + 1) +
 								" (" +
@@ -299,11 +275,6 @@
 				});
 			};
 
-			$assignmentPreview.closest(".tttc-assignment-form").on(
-				"change",
-				'input[name="player_ids[]"]',
-				renderGroupPreview,
-			);
 			renderGroupPreview();
 		}
 
@@ -347,6 +318,7 @@
 								.get()
 								.join(","),
 						);
+					renderGroupPreview();
 				},
 			});
 		}
