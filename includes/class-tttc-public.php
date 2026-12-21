@@ -1389,11 +1389,13 @@ final class TTTC_Public {
 		$list_class     = $tv ? 'tttc-tv-places' : 'tttc-public-places';
 		$sections       = array( array_slice( $visible_places, 0, 3 ) );
 		if ( $full_follow_up_rounds && count( $visible_places ) > 3 ) {
-			echo '<hr>';
 			$sections[] = array_slice( $visible_places, 3 );
 		}
 
 		foreach ( $sections as $section_index => $section ) {
+			if ( 0 < $section_index ) {
+				echo '<hr>';
+			}
 			$start = 1 + ( 3 * $section_index );
 			echo '<ol class="' . esc_attr( $list_class ) . '"' . ( 1 < $start ? ' start="' . esc_attr( $start ) . '"' : '' ) . '>';
 			foreach ( $section as $index => $place ) {
