@@ -2535,6 +2535,51 @@ final class TTTC_Public {
 
 	private function group_matches( $group ) {
 		$players = array_values( $group );
+		$preferred_schedules = array(
+			4 => array(
+				array( array( 1, 4 ), array( 2, 3 ) ),
+				array( array( 1, 3 ), array( 2, 4 ) ),
+				array( array( 1, 2 ), array( 3, 4 ) ),
+			),
+			6 => array(
+				array( array( 1, 6 ), array( 2, 5 ), array( 3, 4 ) ),
+				array( array( 1, 5 ), array( 2, 4 ), array( 3, 6 ) ),
+				array( array( 1, 4 ), array( 2, 3 ), array( 5, 6 ) ),
+				array( array( 1, 3 ), array( 2, 6 ), array( 4, 5 ) ),
+				array( array( 1, 2 ), array( 3, 5 ), array( 4, 6 ) ),
+			),
+			7 => array(
+				array( array( 2, 7 ), array( 3, 6 ), array( 4, 5 ) ),
+				array( array( 1, 7 ), array( 3, 5 ), array( 4, 6 ) ),
+				array( array( 2, 5 ), array( 1, 6 ), array( 4, 7 ) ),
+				array( array( 1, 5 ), array( 2, 6 ), array( 3, 7 ) ),
+				array( array( 1, 4 ), array( 6, 7 ), array( 2, 3 ) ),
+				array( array( 5, 7 ), array( 2, 4 ), array( 1, 3 ) ),
+				array( array( 5, 6 ), array( 3, 4 ), array( 1, 2 ) ),
+			),
+			8 => array(
+				array( array( 1, 8 ), array( 2, 7 ), array( 3, 6 ), array( 4, 5 ) ),
+				array( array( 1, 7 ), array( 2, 6 ), array( 3, 5 ), array( 4, 8 ) ),
+				array( array( 1, 6 ), array( 2, 5 ), array( 3, 8 ), array( 4, 7 ) ),
+				array( array( 1, 5 ), array( 2, 8 ), array( 3, 7 ), array( 4, 6 ) ),
+				array( array( 5, 8 ), array( 6, 7 ), array( 2, 3 ), array( 1, 4 ) ),
+				array( array( 6, 8 ), array( 5, 7 ), array( 2, 4 ), array( 1, 3 ) ),
+				array( array( 7, 8 ), array( 5, 6 ), array( 3, 4 ), array( 1, 2 ) ),
+			),
+		);
+		$player_count = count( $players );
+		if ( isset( $preferred_schedules[ $player_count ] ) ) {
+			$rounds = array();
+			foreach ( $preferred_schedules[ $player_count ] as $preferred_round ) {
+				$round = array();
+				foreach ( $preferred_round as $pair ) {
+					$round[] = array( $players[ $pair[0] - 1 ], $players[ $pair[1] - 1 ] );
+				}
+				$rounds[] = $round;
+			}
+			return $rounds;
+		}
+
 		if ( count( $players ) % 2 ) {
 			$players[] = null;
 		}
