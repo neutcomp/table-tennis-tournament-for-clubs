@@ -43,7 +43,9 @@ final class TTTC_Competition {
 		return array(
 			'groups' => $groups,
 			'stages' => $resolved_stages,
-			'places' => $no_follow_up_rounds ? array() : self::places( $groups, $resolved_stages, $scores, $game_formats ),
+			'places' => $no_follow_up_rounds
+				? array()
+				: ( $full_follow_up_rounds ? self::full_places( $groups, $resolved_stages, $scores, $game_formats ) : self::places( $groups, $resolved_stages, $scores, $game_formats ) ),
 		);
 	}
 
@@ -426,5 +428,92 @@ final class TTTC_Competition {
 			array( 'player' => $final_stage['matches'][0]['loser'] ),
 			array( 'player' => $third_place_stage['matches'][0]['winner'] ),
 		);
+	}
+
+	private static function full_places( $groups, $stages, $scores, $game_formats ) {
+		$group_count = count( $groups );
+		$places      = self::places( $groups, $stages, $scores, $game_formats );
+		if ( 1 === $group_count ) {
+			return $places;
+		}
+		if ( $group_count <= 4 && empty( $places ) ) {
+			return array();
+		}
+
+		$first_additional_place = 1;
+		if ( 2 === $group_count ) {
+			$first_additional_place = 3;
+		} elseif ( $group_count <= 4 ) {
+			$first_additional_place = 2;
+		}
+
+		if ( 2 === $group_count || 4 === $group_count ) {
+			foreach ( $stages as $stage ) {
+				if ( 'third-place' === $stage['id'] && ! empty( $stage['matches'][0]['loser'] ) ) {
+					$places[] = array( 'player' => $stage['matches'][0]['loser'] );
+					break;
+				}
+			}
+		}
+
+		foreach ( $groups as $group ) {
+			if ( empty( $group['complete'] ) ) {
+				return array();
+			}
+		}
+
+		$max_place = 0;
+		foreach ( $groups as $group ) {
+			$max_place = max( $max_place, count( $group['standings'] ) );
+		}
+
+		for ( $place = $first_additional_place; $place <= $max_place; $place++ ) {
+			$players_by_id = array();
+			foreach ( $groups as $group ) {
+				if ( isset( $group['standings'][ $place - 1 ]['player'] ) ) {
+					$player = $group['standings'][ $place - 1 ]['player'];
+					$players_by_id[ (int) $player->ID ] = $player;
+				}
+			}
+			if ( empty( $players_by_id ) ) {
+				continue;
+			}
+			if ( 1 === count( $players_by_id ) ) {
+				$places[] = array( 'player' => reset( $players_by_id ) );
+				continue;
+			}
+
+			$place_stage = null;
+			foreach ( $stages as $stage ) {
+				if ( 'place-' . $place === $stage['id'] ) {
+					$place_stage = $stage;
+					break;
+				}
+			}
+			$expected_match_count = count( $players_by_id ) * ( count( $players_by_id ) - 1 ) / 2;
+			if ( ! $place_stage || count( $place_stage['matches'] ) !== $expected_match_count ) {
+				return array();
+			}
+
+			$match_records = array();
+			foreach ( $place_stage['matches'] as $match ) {
+				if ( ! $match['winner'] || ! $match['players'][0] || ! $match['players'][1] || ! isset( $scores[ $match['score_key'] ] ) ) {
+					return array();
+				}
+				$totals = self::game_totals( $scores[ $match['score_key'] ], self::games_for_phase( $game_formats, $place_stage['phase'] ) );
+				$match_records[] = array(
+					'ids'       => array( (int) $match['players'][0]->ID, (int) $match['players'][1]->ID ),
+					'winner_id' => (int) $match['winner']->ID,
+					'games'     => $totals['games'],
+					'points'    => $totals['points'],
+				);
+			}
+
+			foreach ( self::rank_group_players( array_keys( $players_by_id ), $match_records, $players_by_id ) as $id ) {
+				$places[] = array( 'player' => $players_by_id[ $id ] );
+			}
+		}
+
+		return $places;
 	}
 }

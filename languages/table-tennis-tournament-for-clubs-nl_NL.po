@@ -513,11 +513,14 @@ msgstr "Groepen en wedstrijden"
 msgid "Groups and crossover rounds"
 msgstr "Groepen en kruisfinale rondes"
 
+msgid "Follow-up matches"
+msgstr "Vervolgwedstrijden"
+
 msgid "Crossover rounds"
 msgstr "Kruisfinale rondes"
 
 msgid "Final places"
-msgstr "Eindklassering"
+msgstr "Eindklassement"
 
 msgid "expand"
 msgstr "uitklappen"

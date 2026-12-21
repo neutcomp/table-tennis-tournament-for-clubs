@@ -529,6 +529,7 @@ final class TTTC_Public {
 		$no_follow_up_rounds = '1' === get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_NO_FOLLOW_UP, true );
 		$full_follow_up_rounds = '1' === get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_FULL_FOLLOW_UP, true );
 		$competition = TTTC_Competition::calculate( $schedule, $scores, $game_formats, $no_follow_up_rounds, '', $full_follow_up_rounds );
+		$crossover_panels = $this->crossover_panels( $competition['stages'] );
 		$has_slides  = in_array( $status, array( 'active', 'completed' ), true ) && ! empty( $schedule );
 		$tv_interval = absint( get_option( TTTC_Plugin::OPTION_TV_INTERVAL, 20 ) );
 		?>
@@ -683,32 +684,25 @@ final class TTTC_Public {
 						<?php $final_places_label = sprintf( __( 'Pool %s final places', 'table-tennis-tournament-for-clubs' ), $pool ); ?>
 						<section class="tttc-tv-slide" data-tttc-label="<?php echo esc_attr( $final_places_label ); ?>" hidden>
 							<h2><?php echo esc_html( $final_places_label ); ?></h2>
-							<ol class="tttc-tv-places"><?php foreach ( array_slice( $pool_competition['places'], 0, 3 ) as $rank => $place ) : ?><li class="tttc-tv-place tttc-tv-place--<?php echo esc_attr( $rank + 1 ); ?>"><span class="tttc-tv-place__rank"><?php echo esc_html( $rank + 1 ); ?></span><span class="tttc-tv-place__name"><?php echo esc_html( TTTC_Plugin::get_player_name( $place['player'] ) ); ?></span></li><?php endforeach; ?></ol>
+							<?php $this->render_places_list( $pool_competition['places'], $full_follow_up_rounds, true ); ?>
 						</section>
 					<?php endif; ?>
 				<?php endforeach; ?>
 			<?php endif; ?>
 		<?php endif; ?>
 		<?php if ( count( $schedule ) > 1 ) : ?>
-		<?php
-						$stages = array_merge(
-							array_filter( $competition['stages'], function ( $stage ) {
-								return 'final' !== $stage['id'];
-							} ),
-							array_filter( $competition['stages'], function ( $stage ) {
-								return 'final' === $stage['id'];
-							} )
-						);
-						?>
-		<?php foreach ( $stages as $stage ) : $stage_games = $game_formats[ $stage['phase'] ];
-			if ( in_array( $stage['id'], array( 'final', 'third-place' ), true ) && ( ! $stage['matches'][0]['players'][0] || ! $stage['matches'][0]['players'][1] ) ) {
+		<?php foreach ( $crossover_panels as $panel ) :
+			$stage_games = $game_formats[ $panel['stages'][0]['phase'] ];
+			if ( in_array( $panel['id'], array( 'final', 'third-place' ), true ) && ( ! $panel['stages'][0]['matches'][0]['players'][0] || ! $panel['stages'][0]['matches'][0]['players'][1] ) ) {
 				continue;
 			}
-			$stage_label = $stage['label'];
+			$stage_label = $panel['label'];
 			?>
 		<section class="tttc-tv-slide" data-tttc-label="<?php echo esc_attr( $stage_label ); ?>" hidden>
 			<h2><?php echo esc_html( $stage_label ); ?></h2>
 			<div class="tttc-tv-card tttc-tv-card--wide">
+				<?php foreach ( $panel['stages'] as $stage ) : ?>
+				<?php if ( ! empty( $panel['aggregate'] ) ) : ?><h3><?php echo esc_html( $stage['label'] ); ?></h3><?php endif; ?>
 				<?php
 									$rows    = array();
 									$waiting = __( 'Waiting for previous matches', 'table-tennis-tournament-for-clubs' );
@@ -718,6 +712,7 @@ final class TTTC_Public {
 									}
 									$this->render_tv_match_table( $rows, $stage_games );
 									?>
+				<?php endforeach; ?>
 			</div>
 		</section>
 		<?php endforeach; ?>
@@ -726,11 +721,7 @@ final class TTTC_Public {
 		<section class="tttc-tv-slide"
 			data-tttc-label="<?php esc_attr_e( 'Final places', 'table-tennis-tournament-for-clubs' ); ?>" hidden>
 			<h2><?php esc_html_e( 'Final places', 'table-tennis-tournament-for-clubs' ); ?></h2>
-			<ol class="tttc-tv-places"><?php foreach ( $competition['places'] as $place_index => $place ) : ?><li
-					class="tttc-tv-place tttc-tv-place--<?php echo esc_attr( $place_index + 1 ); ?>"><span
-						class="tttc-tv-place__rank"><?php echo esc_html( $place_index + 1 ); ?></span><span
-						class="tttc-tv-place__name"><?php echo esc_html( TTTC_Plugin::get_player_name( $place['player'] ) ); ?></span></li>
-				<?php endforeach; ?></ol>
+			<?php $this->render_places_list( $competition['places'], $full_follow_up_rounds, true ); ?>
 		</section>
 		<?php endif; ?>
 		<?php endif; ?>
@@ -993,6 +984,7 @@ final class TTTC_Public {
 		$no_follow_up_rounds = '1' === get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_NO_FOLLOW_UP, true );
 		$full_follow_up_rounds = '1' === get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_FULL_FOLLOW_UP, true );
 		$competition = TTTC_Competition::calculate( $schedule, $scores, $game_formats, $no_follow_up_rounds, '', $full_follow_up_rounds );
+		$crossover_panels = $this->crossover_panels( $competition['stages'] );
 		$page_url    = $this->tournament_url( $tournament_id );
 		$breadcrumbs = array(
 			array(
@@ -1115,19 +1107,13 @@ final class TTTC_Public {
 					tabindex="<?php echo 0 === $index ? '0' : '-1'; ?>"><?php echo esc_html( $group_label ); ?></button>
 				<?php endforeach; ?>
 				<?php if ( count( $schedule ) > 1 ) : ?>
-				<?php foreach ( $competition['stages'] as $stage ) : ?>
-				<?php if ( 'final' !== $stage['id'] ) : $tab_id = 'tttc-crossover-tab-' . $stage['id']; $panel_id = 'tttc-crossover-panel-' . $stage['id']; ?>
+				<?php foreach ( $crossover_panels as $panel ) :
+					$tab_id = 'tttc-crossover-tab-' . $panel['id'];
+					$panel_id = 'tttc-crossover-panel-' . $panel['id'];
+					?>
 				<button id="<?php echo esc_attr( $tab_id ); ?>" class="tttc-public-group-tab" type="button" role="tab"
 					aria-controls="<?php echo esc_attr( $panel_id ); ?>" aria-selected="false"
-					tabindex="-1"><?php echo esc_html( $stage['label'] ); ?></button>
-				<?php endif; ?>
-				<?php endforeach; ?>
-				<?php foreach ( $competition['stages'] as $stage ) : ?>
-				<?php if ( 'final' === $stage['id'] ) : $tab_id = 'tttc-crossover-tab-' . $stage['id']; $panel_id = 'tttc-crossover-panel-' . $stage['id']; ?>
-				<button id="<?php echo esc_attr( $tab_id ); ?>" class="tttc-public-group-tab" type="button" role="tab"
-					aria-controls="<?php echo esc_attr( $panel_id ); ?>" aria-selected="false"
-					tabindex="-1"><?php echo esc_html( $stage['label'] ); ?></button>
-				<?php endif; ?>
+					tabindex="-1"><?php echo esc_html( $panel['label'] ); ?></button>
 				<?php endforeach; ?>
 				<?php endif; ?>
 				<?php if ( ! empty( $competition['places'] ) ) : ?>
@@ -1287,10 +1273,12 @@ final class TTTC_Public {
 			<?php if ( ! empty( $competition['stages'] ) ) : ?>
 			<div class="tttc-public-crossover"
 				aria-label="<?php esc_attr_e( 'Crossover rounds', 'table-tennis-tournament-for-clubs' ); ?>">
-				<?php foreach ( $competition['stages'] as $stage ) : $panel_id = 'tttc-crossover-panel-' . $stage['id']; $stage_games = $game_formats[ $stage['phase'] ]; ?>
+				<?php foreach ( $crossover_panels as $panel ) : $panel_id = 'tttc-crossover-panel-' . $panel['id']; ?>
 				<section id="<?php echo esc_attr( $panel_id ); ?>" class="tttc-public-group tttc-public-crossover-stage"
-					role="tabpanel" aria-labelledby="<?php echo esc_attr( 'tttc-crossover-tab-' . $stage['id'] ); ?>" hidden>
-					<h3><?php echo esc_html( $stage['label'] ); ?></h3>
+					role="tabpanel" aria-labelledby="<?php echo esc_attr( 'tttc-crossover-tab-' . $panel['id'] ); ?>" hidden>
+					<h3><?php echo esc_html( $panel['label'] ); ?></h3>
+					<?php foreach ( $panel['stages'] as $stage ) : $stage_games = $game_formats[ $stage['phase'] ]; ?>
+					<?php if ( ! empty( $panel['aggregate'] ) ) : ?><h4><?php echo esc_html( $stage['label'] ); ?></h4><?php endif; ?>
 					<table class="tttc-public-matches">
 						<thead>
 							<tr>
@@ -1320,6 +1308,7 @@ final class TTTC_Public {
 							<?php endforeach; ?>
 						</tbody>
 					</table>
+					<?php endforeach; ?>
 				</section>
 				<?php endforeach; ?>
 			</div>
@@ -1329,8 +1318,7 @@ final class TTTC_Public {
 			<section id="tttc-final-places-panel" class="tttc-public-group" role="tabpanel"
 				aria-labelledby="tttc-final-places-tab" hidden>
 				<h3><?php esc_html_e( 'Final places', 'table-tennis-tournament-for-clubs' ); ?></h3>
-				<ol class="tttc-public-places"><?php foreach ( $competition['places'] as $place ) : ?><li>
-						<?php echo esc_html( TTTC_Plugin::get_player_name( $place['player'] ) ); ?></li><?php endforeach; ?></ol>
+				<?php $this->render_places_list( $competition['places'], $full_follow_up_rounds ); ?>
 			</section>
 			<?php endif; ?>
 		</section>
@@ -1347,6 +1335,77 @@ final class TTTC_Public {
 	</div>
 </main>
 <?php
+	}
+
+	private function crossover_panels( $stages ) {
+		$leading_stages   = array();
+		$follow_up_stages = array();
+		$third_place      = array();
+		$final            = array();
+
+		foreach ( $stages as $stage ) {
+			if ( 0 === strpos( $stage['id'], 'place-' ) ) {
+				$follow_up_stages[] = $stage;
+			} elseif ( 'third-place' === $stage['id'] ) {
+				$third_place[] = $stage;
+			} elseif ( 'final' === $stage['id'] ) {
+				$final[] = $stage;
+			} else {
+				$leading_stages[] = $stage;
+			}
+		}
+
+		$panels = array();
+		foreach ( $leading_stages as $stage ) {
+			$panels[] = array(
+				'id'        => $stage['id'],
+				'label'     => $stage['label'],
+				'stages'    => array( $stage ),
+				'aggregate' => false,
+			);
+		}
+		if ( ! empty( $follow_up_stages ) ) {
+			$panels[] = array(
+				'id'        => 'follow-up-positions',
+				'label'     => __( 'Follow-up matches', 'table-tennis-tournament-for-clubs' ),
+				'stages'    => $follow_up_stages,
+				'aggregate' => true,
+			);
+		}
+		foreach ( array_merge( $third_place, $final ) as $stage ) {
+			$panels[] = array(
+				'id'        => $stage['id'],
+				'label'     => $stage['label'],
+				'stages'    => array( $stage ),
+				'aggregate' => false,
+			);
+		}
+
+		return $panels;
+	}
+
+	private function render_places_list( $places, $full_follow_up_rounds, $tv = false ) {
+		$visible_places = $full_follow_up_rounds ? $places : array_slice( $places, 0, 3 );
+		$list_class     = $tv ? 'tttc-tv-places' : 'tttc-public-places';
+		$sections       = array( array_slice( $visible_places, 0, 3 ) );
+		if ( $full_follow_up_rounds && count( $visible_places ) > 3 ) {
+			echo '<hr>';
+			$sections[] = array_slice( $visible_places, 3 );
+		}
+
+		foreach ( $sections as $section_index => $section ) {
+			$start = 1 + ( 3 * $section_index );
+			echo '<ol class="' . esc_attr( $list_class ) . '"' . ( 1 < $start ? ' start="' . esc_attr( $start ) . '"' : '' ) . '>';
+			foreach ( $section as $index => $place ) {
+				$rank = $start + $index;
+				if ( $tv ) {
+					echo '<li class="tttc-tv-place tttc-tv-place--' . esc_attr( $rank ) . '"><span class="tttc-tv-place__rank">' . esc_html( $rank ) . '</span><span class="tttc-tv-place__name">' . esc_html( TTTC_Plugin::get_player_name( $place['player'] ) ) . '</span></li>';
+				} else {
+					echo '<li>' . esc_html( TTTC_Plugin::get_player_name( $place['player'] ) ) . '</li>';
+				}
+			}
+			echo '</ol>';
+		}
 	}
 
 	private function render_placement_results( $tournament_id, $preliminary_schedule, $scores, $game_formats, $preliminary_competition ) {
@@ -1402,12 +1461,20 @@ final class TTTC_Public {
 				<p><?php esc_html_e( 'Each A/B/C follow-up group has its own standings; enabled follow-up rounds determine its final places.', 'table-tennis-tournament-for-clubs' ); ?></p>
 				<?php
 				$stage_tabs = array();
+				$has_follow_up_positions = false;
 				foreach ( $pool_competitions as $pool_result ) {
 					foreach ( $pool_result['competition']['stages'] as $stage ) {
-						$stage_tabs[ $stage['id'] ] = $stage['label'];
+						if ( 0 === strpos( $stage['id'], 'place-' ) ) {
+							$has_follow_up_positions = true;
+						} else {
+							$stage_tabs[ $stage['id'] ] = $stage['label'];
+						}
 					}
 				}
-				$stage_order = array( 'semifinals', 'third-place', 'final', 'winner-round' );
+				if ( $has_follow_up_positions ) {
+					$stage_tabs['follow-up-positions'] = __( 'Follow-up matches', 'table-tennis-tournament-for-clubs' );
+				}
+				$stage_order = array( 'semifinals', 'winner-round', 'follow-up-positions', 'third-place', 'final' );
 				$ordered_stage_tabs = array();
 				foreach ( $stage_order as $stage_id ) {
 					if ( isset( $stage_tabs[ $stage_id ] ) ) {
@@ -1470,7 +1537,7 @@ final class TTTC_Public {
 									<?php endforeach; ?>
 									<?php if ( ! empty( $pool_competition['places'] ) ) : ?>
 										<h5><?php echo esc_html( sprintf( __( 'Pool %s final places', 'table-tennis-tournament-for-clubs' ), $pool ) ); ?></h5>
-										<ol class="tttc-public-places"><?php foreach ( array_slice( $pool_competition['places'], 0, 3 ) as $place ) : ?><li><?php echo esc_html( TTTC_Plugin::get_player_name( $place['player'] ) ); ?></li><?php endforeach; ?></ol>
+										<?php $this->render_places_list( $pool_competition['places'], $full_follow_up_rounds ); ?>
 									<?php endif; ?>
 								</section>
 							<?php endforeach; ?>
@@ -1484,12 +1551,15 @@ final class TTTC_Public {
 							aria-labelledby="<?php echo esc_attr( $tab_id ); ?>" hidden>
 							<?php foreach ( $pool_competitions as $pool => $pool_result ) :
 								foreach ( $pool_result['competition']['stages'] as $stage ) :
-									if ( $stage_id !== $stage['id'] ) {
+									$is_follow_up_panel = 'follow-up-positions' === $stage_id;
+									$is_follow_up_stage = 0 === strpos( $stage['id'], 'place-' );
+									if ( $is_follow_up_panel ? ! $is_follow_up_stage : $stage_id !== $stage['id'] ) {
 										continue;
 									}
 									$pool_label = sprintf( __( 'Pool %s', 'table-tennis-tournament-for-clubs' ), $pool );
 									?>
 									<h4><?php echo esc_html( $pool_label ); ?></h4>
+									<?php if ( $is_follow_up_panel ) : ?><h5><?php echo esc_html( $stage['label'] ); ?></h5><?php endif; ?>
 									<table class="tttc-public-matches">
 										<thead><tr><th><?php esc_html_e( 'Match', 'table-tennis-tournament-for-clubs' ); ?></th><th><?php esc_html_e( 'Player 1', 'table-tennis-tournament-for-clubs' ); ?></th><th><?php esc_html_e( 'Player 2', 'table-tennis-tournament-for-clubs' ); ?></th><th><?php esc_html_e( 'Games won', 'table-tennis-tournament-for-clubs' ); ?></th></tr></thead>
 										<tbody>
