@@ -312,6 +312,38 @@
   background-color: #f8d7da;
 }
 
+.tttc-group-preview {
+  margin-top: 24px;
+  padding: 16px;
+  border: 1px solid #c3c4c7;
+  background: #fff;
+}
+
+.tttc-group-preview h3 {
+  margin-top: 0;
+}
+
+.tttc-group-preview-content {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.tttc-group-preview-group {
+  min-width: 180px;
+  padding: 10px 14px;
+  border: 1px solid #dcdcde;
+  background: #f6f7f7;
+}
+
+.tttc-group-preview-group h4 {
+  margin: 0 0 8px;
+}
+
+.tttc-group-preview-group ul {
+  margin: 0;
+}
+
 .tttc-scores-form {
   margin-top: 28px;
 }

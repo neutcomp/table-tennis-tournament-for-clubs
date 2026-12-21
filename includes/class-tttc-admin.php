@@ -3255,7 +3255,21 @@ final class TTTC_Admin {
 		$tournament_type = get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_TYPE, true );
 		$tournament_type = in_array( $tournament_type, array( 'senior', 'youth', 'both' ), true ) ? $tournament_type : 'both';
 		$players         = get_posts( array( 'post_type' => TTTC_Plugin::PLAYER_POST_TYPE, 'post_status' => 'publish', 'numberposts' => -1, 'orderby' => 'title', 'order' => 'ASC', 'meta_query' => array( array( 'key' => TTTC_Plugin::PLAYER_META_ACTIVE, 'value' => '1' ) ) ) );
-		$assigned      = $this->assigned_player_ids( $tournament_id );
+		global $wpdb;
+		$assignment_rows = $wpdb->get_results( $wpdb->prepare( 'SELECT player_id, rating, seed FROM %i WHERE tournament_id = %d', TTTC_Plugin::table_name(), $tournament_id ) );
+		$assignment_data = array();
+		foreach ( $assignment_rows as $assignment_row ) {
+			$assignment_data[ (int) $assignment_row->player_id ] = $assignment_row;
+		}
+		$assigned = array_keys( $assignment_data );
+		$group_sizes = TTTC_Plugin::get_tournament_group_sizes( $tournament_id );
+		$preview_config = array(
+			'groupSizes'        => $group_sizes,
+			'validGroupSizes'   => false !== $group_sizes,
+			'groupDistribution' => TTTC_Plugin::get_tournament_group_distribution( $tournament_id ),
+			'formatRanges'      => TTTC_Plugin::get_format_ranges( $tournament_id ),
+			'placementFormat'   => 'placement_pools' === TTTC_Plugin::get_tournament_competition_format( $tournament_id ),
+		);
 		$not_joining_responses = get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_NOT_JOINING_RESPONSES, true );
 		$not_joining_lookup = array();
 		if ( is_array( $not_joining_responses ) ) {
@@ -3320,6 +3334,9 @@ final class TTTC_Admin {
 						$player_type = get_post_meta( $player->ID, TTTC_Plugin::PLAYER_META_TYPE, true );
 						$player_type = $player_type ? $player_type : 'senior';
 						$is_assigned = in_array( $player->ID, $assigned, true );
+						$assignment = isset( $assignment_data[ (int) $player->ID ] ) ? $assignment_data[ (int) $player->ID ] : null;
+						$rating     = $assignment && null !== $assignment->rating ? (int) $assignment->rating : absint( get_post_meta( $player->ID, TTTC_Plugin::PLAYER_META_RATING, true ) );
+						$seed       = $assignment && null !== $assignment->seed ? (int) $assignment->seed : '';
 						$type_mismatch = 'both' !== $tournament_type && $player_type !== $tournament_type;
 						$player_display_name = TTTC_Plugin::get_player_name( $player );
 						$player_name = strtolower( preg_replace( '/\s+/', ' ', trim( $player->post_title ) ) );
@@ -3336,6 +3353,9 @@ final class TTTC_Admin {
 						}
 						?>
 				<tr data-type="<?php echo esc_attr( $player_type ); ?>"
+					data-rating="<?php echo esc_attr( $rating ); ?>" data-seed="<?php echo esc_attr( $seed ); ?>"
+					data-preview-name="<?php echo esc_attr( $player_display_name ); ?>"
+					data-sort-name="<?php echo esc_attr( $player->post_title ); ?>"
 					data-search="<?php echo esc_attr( $player_display_name ); ?>"
 					class="<?php echo esc_attr( implode( ' ', $row_classes ) ); ?>"<?php if ( '' !== $not_joining_reason ) : ?>
 					title="<?php echo esc_attr( $not_joining_reason ); ?>"<?php endif; ?>>
@@ -3352,6 +3372,15 @@ final class TTTC_Admin {
 		<p><button
 				class="button button-primary"><?php esc_html_e( 'Save tournament players', 'table-tennis-tournament-for-clubs' ); ?></button>
 		</p>
+		<section class="tttc-group-preview"
+			data-config="<?php echo esc_attr( wp_json_encode( $preview_config ) ); ?>"
+			data-group-label="<?php echo esc_attr__( 'Group', 'table-tennis-tournament-for-clubs' ); ?>"
+			data-empty-message="<?php echo esc_attr__( 'Select players to preview their group allocation.', 'table-tennis-tournament-for-clubs' ); ?>"
+			data-invalid-message="<?php echo esc_attr__( 'A preview is not available for this number of players or group-size setting. Check the tournament settings.', 'table-tennis-tournament-for-clubs' ); ?>">
+			<h3><?php esc_html_e( 'Group allocation preview', 'table-tennis-tournament-for-clubs' ); ?></h3>
+			<p class="description"><?php esc_html_e( 'The preview updates as you select players. When no exact group sizes are set, sizes are allocated automatically. Players are ordered by saved seeding first, then rating. A/B/C placement pools are determined by match results after these preliminary groups.', 'table-tennis-tournament-for-clubs' ); ?></p>
+			<div class="tttc-group-preview-content" aria-live="polite"></div>
+		</section>
 	</form>
 	<?php endif; ?>
 </div>

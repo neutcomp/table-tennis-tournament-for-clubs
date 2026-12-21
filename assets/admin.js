@@ -42,10 +42,15 @@
 	});
 
 	$(document).on("change", ".tttc-select-all", function () {
-		$('.tttc-assignment-form tbody input[type="checkbox"]:not(:disabled)').prop(
+		var $players = $(
+			'.tttc-assignment-form tbody input[type="checkbox"]:not(:disabled)',
+		).prop(
 			"checked",
 			this.checked,
 		);
+		if ($players.length) {
+			$players.first().trigger("change");
+		}
 	});
 
 	$(document).on("input", "#tttc-player-search", function () {
@@ -119,6 +124,189 @@
 	);
 
 	$(document).ready(function () {
+		var $assignmentPreview = $(".tttc-group-preview");
+		if ($assignmentPreview.length) {
+			var $previewContent = $assignmentPreview.find(
+				".tttc-group-preview-content",
+			);
+			var config;
+			try {
+				config = JSON.parse($assignmentPreview.attr("data-config"));
+			} catch (error) {
+				$previewContent.text(
+					$assignmentPreview.attr("data-invalid-message"),
+				);
+			}
+
+			var renderGroupPreview = function () {
+				if (!config) {
+					return;
+				}
+				var selectedPlayers = $(".tttc-assignment-form tbody tr")
+					.filter(function () {
+						return $(this).find('input[name="player_ids[]"]').prop("checked");
+					})
+					.map(function () {
+						var $row = $(this);
+						var seed = $row.attr("data-seed");
+						return {
+							name: String($row.attr("data-preview-name") || ""),
+							sortName: String($row.attr("data-sort-name") || ""),
+							rating: Number($row.attr("data-rating")) || 0,
+							seed: seed ? Number(seed) : null,
+						};
+					})
+					.get();
+
+				if (!selectedPlayers.length) {
+					$previewContent.text($assignmentPreview.attr("data-empty-message"));
+					return;
+				}
+				if (!config.validGroupSizes) {
+					$previewContent.text($assignmentPreview.attr("data-invalid-message"));
+					return;
+				}
+
+				selectedPlayers.sort(function (first, second) {
+					if (null !== first.seed && null !== second.seed) {
+						return first.seed - second.seed;
+					}
+					if (null !== first.seed || null !== second.seed) {
+						return null !== first.seed ? -1 : 1;
+					}
+					var ratingDifference = second.rating - first.rating;
+					return ratingDifference || first.sortName.localeCompare(second.sortName);
+				});
+
+				var groupSizes = null;
+				if (config.placementFormat && selectedPlayers.length >= 9) {
+					var groupCount = Math.floor(selectedPlayers.length / 3);
+					groupSizes = Array(groupCount).fill(3);
+					var remainder = selectedPlayers.length % 3;
+					var fourPlayerGroups = 1 === remainder ? 1 : 2 === remainder ? 2 : 0;
+					var offset = Math.floor((groupCount - 1) / 2);
+					for (var fourGroup = 0; fourGroup < fourPlayerGroups; fourGroup++) {
+						groupSizes[offset + fourGroup] = 4;
+					}
+				} else if (Array.isArray(config.groupSizes) && config.groupSizes.length) {
+					groupSizes = config.groupSizes;
+				}
+
+				if (
+					groupSizes &&
+					(!groupSizes.every(function (size) {
+						return Number.isInteger(size) && size >= 2;
+					}) ||
+						groupSizes.reduce(function (total, size) {
+							return total + size;
+						}, 0) !== selectedPlayers.length)
+				) {
+					$previewContent.text($assignmentPreview.attr("data-invalid-message"));
+					return;
+				}
+
+				var groupCount = groupSizes ? groupSizes.length : 0;
+				if (!groupCount) {
+					for (var candidate = 4; candidate >= 1; candidate--) {
+						var range = config.formatRanges[candidate];
+						if (
+							range &&
+							selectedPlayers.length >= Number(range.min) &&
+							selectedPlayers.length <= Number(range.max)
+						) {
+							groupCount = candidate;
+							break;
+						}
+					}
+					if (!groupCount) {
+						$previewContent.text($assignmentPreview.attr("data-invalid-message"));
+						return;
+					}
+				}
+
+				var groups = Array.from({ length: groupCount }, function () {
+					return [];
+				});
+				if ("straight" === config.groupDistribution) {
+					if (!groupSizes) {
+						var baseSize = Math.floor(selectedPlayers.length / groupCount);
+						var remainder = selectedPlayers.length % groupCount;
+						groupSizes = Array(groupCount).fill(baseSize);
+						for (var remainderIndex = 0; remainderIndex < remainder; remainderIndex++) {
+							groupSizes[remainderIndex]++;
+						}
+					}
+					var playerIndex = 0;
+					groupSizes.forEach(function (size, index) {
+						for (var member = 0; member < size; member++) {
+							groups[index].push(selectedPlayers[playerIndex++]);
+						}
+					});
+				} else if (groupSizes) {
+					var direction = 1;
+					while (selectedPlayers.length) {
+						var indexes = Array.from({ length: groupCount }, function (_, index) {
+							return index;
+						});
+						if (-1 === direction) {
+							indexes.reverse();
+						}
+						indexes.forEach(function (index) {
+							if (
+								selectedPlayers.length &&
+								groups[index].length < groupSizes[index]
+							) {
+								groups[index].push(selectedPlayers.shift());
+							}
+						});
+						direction *= -1;
+					}
+				} else {
+					var direction = 1;
+					var targetGroup = 0;
+					selectedPlayers.forEach(function (player) {
+						groups[targetGroup].push(player);
+						targetGroup += direction;
+						if (targetGroup >= groupCount) {
+							targetGroup = groupCount - 1;
+							direction = -1;
+						} else if (targetGroup < 0) {
+							targetGroup = 0;
+							direction = 1;
+						}
+					});
+				}
+
+				$previewContent.empty();
+				groups.forEach(function (group, index) {
+					var $group = $("<section>").addClass("tttc-group-preview-group");
+					$("<h4>")
+						.text(
+							$assignmentPreview.attr("data-group-label") +
+								" " +
+								(index + 1) +
+								" (" +
+								group.length +
+								")",
+						)
+						.appendTo($group);
+					var $players = $("<ul>");
+					group.forEach(function (player) {
+						$("<li>").text(player.name).appendTo($players);
+					});
+					$players.appendTo($group);
+					$group.appendTo($previewContent);
+				});
+			};
+
+			$assignmentPreview.closest(".tttc-assignment-form").on(
+				"change",
+				'input[name="player_ids[]"]',
+				renderGroupPreview,
+			);
+			renderGroupPreview();
+		}
+
 		var $placementPoolForm = $(".tttc-placement-pools-form");
 		var $placementPoolLists = $placementPoolForm.find(
 			".tttc-placement-pool-list",
