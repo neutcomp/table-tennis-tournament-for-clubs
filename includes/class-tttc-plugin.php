@@ -35,6 +35,7 @@ final class TTTC_Plugin {
 	const TOURNAMENT_META_GROUP_SIZES = '_tttc_group_sizes';
 	const TOURNAMENT_META_GROUP_DISTRIBUTION = '_tttc_group_distribution';
 	const TOURNAMENT_META_NO_FOLLOW_UP = '_tttc_no_follow_up';
+	const TOURNAMENT_META_FULL_FOLLOW_UP = '_tttc_full_follow_up';
 	const TOURNAMENT_META_DESCRIPTION = '_tttc_description';
 	const TOURNAMENT_META_MAX_PLAYERS = '_tttc_max_players';
 	const TOURNAMENT_META_SHOW_PHONE = '_tttc_show_phone';

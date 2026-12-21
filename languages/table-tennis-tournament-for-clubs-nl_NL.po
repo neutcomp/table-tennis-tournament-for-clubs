@@ -305,6 +305,15 @@ msgstr "Best of voor finales"
 msgid "No follow-up rounds"
 msgstr "Geen vervolgrondes"
 
+msgid "Play all follow-up rounds"
+msgstr "Opvolgrondes volledig uitspelen"
+
+msgid "When enabled, players with the same group position play each other in additional rounds; positions with only one player have no match."
+msgstr "Als deze optie is ingeschakeld, spelen spelers met dezelfde poulepositie extra wedstrijden tegen elkaar. Een positie die maar in één poule voorkomt, krijgt geen wedstrijd."
+
+msgid "Place %d round"
+msgstr "Ronde voor plaats %d"
+
 msgid "Group standings become the final results; there is no overall winner."
 msgstr "De groepsstanden zijn het eindresultaat; er is geen algehele winnaar."
 
@@ -839,8 +848,8 @@ msgstr "Standaardpoules en vervolgrondes"
 msgid "Groups of 3 → A/B/C placement pools"
 msgstr "Poules van 3 → A/B/C-plaatsingspoules"
 
-msgid "The placement-pool format is available for 9 or more players. Preliminary groups contain 3 or 4 players; first, second, and third place advance to pools A, B, and C. Fourth place in a group of 4 defaults to pool B. Tournament group-size settings also split each A/B/C pool into multiple groups when needed. The No follow-up rounds checkbox controls whether those groups play crossover rounds."
-msgstr "De opzet met plaatsingspoules is beschikbaar vanaf 9 spelers. Voorrondepoules bevatten 3 of 4 spelers; de nummers 1, 2 en 3 gaan naar respectievelijk poule A, B en C. De nummer 4 uit een poule van 4 wordt standaard in poule B geplaatst. De ingestelde groepsgrootte verdeelt elke A/B/C-poule zo nodig in meerdere poules. Met het selectievakje Geen vervolgrondes bepaal je of deze poules kruisingswedstrijden spelen."
+msgid "The placement-pool format is available for 9 or more players. Preliminary groups contain 3 or 4 players; first, second, and third place advance to pools A, B, and C. Fourth place in a group of 4 defaults to pool B. Tournament group-size settings also split each A/B/C pool into multiple groups when needed. Follow-up settings control whether those groups play crossover rounds."
+msgstr "De opzet met plaatsingspoules is beschikbaar vanaf 9 spelers. Voorrondepoules bevatten 3 of 4 spelers; de nummers 1, 2 en 3 gaan naar respectievelijk poule A, B en C. De nummer 4 uit een poule van 4 wordt standaard in poule B geplaatst. De ingestelde groepsgrootte verdeelt elke A/B/C-poule zo nodig in meerdere poules. De instellingen voor vervolgrondes bepalen of deze poules kruisingswedstrijden spelen."
 
 msgid "The competition phase is invalid."
 msgstr "De wedstrijdronde is ongeldig."

@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 final class TTTC_Competition {
-	public static function calculate( $schedule, $scores, $game_formats, $no_follow_up_rounds = false, $score_prefix = '' ) {
+	public static function calculate( $schedule, $scores, $game_formats, $no_follow_up_rounds = false, $score_prefix = '', $full_follow_up_rounds = false ) {
 		if ( ! is_array( $game_formats ) ) {
 			$game_formats = array_fill_keys( array( 'preliminary', 'intermediate', 'finals' ), (int) $game_formats );
 		}
@@ -20,6 +20,9 @@ final class TTTC_Competition {
 		}
 
 		$stages = $no_follow_up_rounds ? array() : self::crossover_stages( count( $groups ) );
+		if ( ! $no_follow_up_rounds && $full_follow_up_rounds ) {
+			$stages = array_merge( $stages, self::full_follow_up_stages( $groups ) );
+		}
 		$resolved_stages = array();
 		foreach ( $stages as $stage ) {
 			$resolved_matches = array();
@@ -256,6 +259,54 @@ final class TTTC_Competition {
 			);
 		}
 		return array();
+	}
+
+	private static function full_follow_up_stages( $groups ) {
+		if ( count( $groups ) < 2 ) {
+			return array();
+		}
+
+		$group_indexes = array_keys( $groups );
+		$first_place   = count( $groups ) > 4 ? 1 : ( 2 === count( $groups ) ? 3 : 2 );
+		$max_place     = 0;
+		foreach ( $groups as $group ) {
+			$max_place = max( $max_place, count( $group['standings'] ) );
+		}
+
+		$stages = array();
+		for ( $place = $first_place; $place <= $max_place; $place++ ) {
+			$eligible_groups = array();
+			foreach ( $group_indexes as $group_index ) {
+				if ( isset( $groups[ $group_index ]['standings'][ $place - 1 ] ) ) {
+					$eligible_groups[] = $group_index;
+				}
+			}
+			if ( count( $eligible_groups ) < 2 ) {
+				continue;
+			}
+
+			$matches = array();
+			for ( $first = 0; $first < count( $eligible_groups ); $first++ ) {
+				for ( $second = $first + 1; $second < count( $eligible_groups ); $second++ ) {
+					$matches[] = array(
+						'id'      => 'place-' . $place . '-' . ( $first + 1 ) . '-' . ( $second + 1 ),
+						'players' => array(
+							array( 'group' => $eligible_groups[ $first ], 'place' => $place ),
+							array( 'group' => $eligible_groups[ $second ], 'place' => $place ),
+						),
+					);
+				}
+			}
+
+			$stages[] = array(
+				'id'      => 'place-' . $place,
+				'phase'   => 'intermediate',
+				'label'   => sprintf( __( 'Place %d round', 'table-tennis-tournament-for-clubs' ), $place ),
+				'matches' => $matches,
+			);
+		}
+
+		return $stages;
 	}
 
 	private static function resolve_reference( $reference, $groups, $stages ) {

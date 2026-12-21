@@ -284,7 +284,7 @@ final class TTTC_Public {
 		return $schedule;
 	}
 
-	public function placement_pool_competitions( $tournament_id, $schedule, $scores, $game_formats, $no_follow_up_rounds ) {
+	public function placement_pool_competitions( $tournament_id, $schedule, $scores, $game_formats, $no_follow_up_rounds, $full_follow_up_rounds = false ) {
 		$placement_formats = $game_formats;
 		$placement_formats['preliminary'] = $game_formats['intermediate'];
 		$competitions = array();
@@ -310,7 +310,8 @@ final class TTTC_Public {
 					array_merge( $scores, $group_scores ),
 					$placement_formats,
 					$no_follow_up_rounds,
-					$pool
+					$pool,
+					$full_follow_up_rounds
 				),
 			);
 		}
@@ -526,7 +527,8 @@ final class TTTC_Public {
 		$games       = $game_formats['preliminary'];
 		$scores      = $this->saved_scores( $tournament_id );
 		$no_follow_up_rounds = '1' === get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_NO_FOLLOW_UP, true );
-		$competition = TTTC_Competition::calculate( $schedule, $scores, $game_formats, $no_follow_up_rounds );
+		$full_follow_up_rounds = '1' === get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_FULL_FOLLOW_UP, true );
+		$competition = TTTC_Competition::calculate( $schedule, $scores, $game_formats, $no_follow_up_rounds, '', $full_follow_up_rounds );
 		$has_slides  = in_array( $status, array( 'active', 'completed' ), true ) && ! empty( $schedule );
 		$tv_interval = absint( get_option( TTTC_Plugin::OPTION_TV_INTERVAL, 20 ) );
 		?>
@@ -618,7 +620,8 @@ final class TTTC_Public {
 			if ( is_array( $placement_pools ) ) :
 				$placement_schedule = $this->placement_pool_schedule( $tournament_id, $placement_pools );
 				$no_follow_up_rounds = '1' === get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_NO_FOLLOW_UP, true );
-				$pool_competitions = $this->placement_pool_competitions( $tournament_id, $placement_schedule, $scores, $game_formats, $no_follow_up_rounds );
+				$full_follow_up_rounds = '1' === get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_FULL_FOLLOW_UP, true );
+				$pool_competitions = $this->placement_pool_competitions( $tournament_id, $placement_schedule, $scores, $game_formats, $no_follow_up_rounds, $full_follow_up_rounds );
 				$pool_group_indexes = array();
 				foreach ( $placement_schedule as $group_key => $pool_schedule ) :
 					$pool = $pool_schedule['pool'];
@@ -988,7 +991,8 @@ final class TTTC_Public {
 		$games       = $game_formats['preliminary'];
 		$scores      = $this->saved_scores( $tournament_id );
 		$no_follow_up_rounds = '1' === get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_NO_FOLLOW_UP, true );
-		$competition = TTTC_Competition::calculate( $schedule, $scores, $game_formats, $no_follow_up_rounds );
+		$full_follow_up_rounds = '1' === get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_FULL_FOLLOW_UP, true );
+		$competition = TTTC_Competition::calculate( $schedule, $scores, $game_formats, $no_follow_up_rounds, '', $full_follow_up_rounds );
 		$page_url    = $this->tournament_url( $tournament_id );
 		$breadcrumbs = array(
 			array(
@@ -1391,7 +1395,8 @@ final class TTTC_Public {
 				<?php
 				$pool_schedule = $this->placement_pool_schedule( $tournament_id, $pools );
 				$no_follow_up_rounds = '1' === get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_NO_FOLLOW_UP, true );
-				$pool_competitions = $this->placement_pool_competitions( $tournament_id, $pool_schedule, $scores, $game_formats, $no_follow_up_rounds );
+				$full_follow_up_rounds = '1' === get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_FULL_FOLLOW_UP, true );
+				$pool_competitions = $this->placement_pool_competitions( $tournament_id, $pool_schedule, $scores, $game_formats, $no_follow_up_rounds, $full_follow_up_rounds );
 				?>
 				<h3 class="tttc-placement-pools-heading"><?php esc_html_e( 'A/B/C placement pools', 'table-tennis-tournament-for-clubs' ); ?></h3>
 				<p><?php esc_html_e( 'Each A/B/C follow-up group has its own standings; enabled follow-up rounds determine its final places.', 'table-tennis-tournament-for-clubs' ); ?></p>
@@ -2260,7 +2265,8 @@ final class TTTC_Public {
 			}
 			$pool_schedule = $this->placement_pool_schedule( $tournament_id, $pools );
 			$no_follow_up_rounds = '1' === get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_NO_FOLLOW_UP, true );
-			$pool_competitions = $this->placement_pool_competitions( $tournament_id, $pool_schedule, $scores, $game_formats, $no_follow_up_rounds );
+			$full_follow_up_rounds = '1' === get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_FULL_FOLLOW_UP, true );
+			$pool_competitions = $this->placement_pool_competitions( $tournament_id, $pool_schedule, $scores, $game_formats, $no_follow_up_rounds, $full_follow_up_rounds );
 			$places = array();
 			if ( $no_follow_up_rounds ) {
 				foreach ( $pool_competitions as $pool => $pool_result ) {
@@ -2291,7 +2297,8 @@ final class TTTC_Public {
 		$schedule    = $this->tournament_schedule( $tournament_id );
 		$scores      = $this->saved_scores( $tournament_id );
 		$no_follow_up_rounds = '1' === get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_NO_FOLLOW_UP, true );
-		$competition = TTTC_Competition::calculate( $schedule, $scores, $game_formats, $no_follow_up_rounds );
+		$full_follow_up_rounds = '1' === get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_FULL_FOLLOW_UP, true );
+		$competition = TTTC_Competition::calculate( $schedule, $scores, $game_formats, $no_follow_up_rounds, '', $full_follow_up_rounds );
 		if ( ! $this->all_games_played( $schedule, $competition, $scores, $game_formats ) ) {
 			return array();
 		}
@@ -2540,6 +2547,13 @@ final class TTTC_Public {
 				array( array( 1, 4 ), array( 2, 3 ) ),
 				array( array( 1, 3 ), array( 2, 4 ) ),
 				array( array( 1, 2 ), array( 3, 4 ) ),
+			),
+			5 => array(
+				array( array( 2, 5 ), array( 3, 4 ) ),
+				array( array( 1, 5 ), array( 2, 4 ) ),
+				array( array( 1, 4 ), array( 2, 3 ) ),
+				array( array( 1, 3 ), array( 4, 5 ) ),
+				array( array( 1, 2 ), array( 3, 5 ) ),
 			),
 			6 => array(
 				array( array( 1, 6 ), array( 2, 5 ), array( 3, 4 ) ),

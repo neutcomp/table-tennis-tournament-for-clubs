@@ -773,6 +773,7 @@ final class TTTC_Admin {
 		$group_distribution = TTTC_Plugin::get_tournament_group_distribution( $post->ID );
 		$has_scores    = TTTC_Plugin::has_scores( $post->ID );
 		$no_follow_up_rounds = get_post_meta( $post->ID, TTTC_Plugin::TOURNAMENT_META_NO_FOLLOW_UP, true );
+		$full_follow_up_rounds = get_post_meta( $post->ID, TTTC_Plugin::TOURNAMENT_META_FULL_FOLLOW_UP, true );
 		?>
 <?php if ( $has_scores ) : ?>
 <div class="notice notice-warning inline" style="margin: 0 0 16px;">
@@ -873,7 +874,12 @@ final class TTTC_Admin {
 		<option value="standard" <?php selected( $competition_format, 'standard' ); ?>><?php esc_html_e( 'Standard groups and follow-up rounds', 'table-tennis-tournament-for-clubs' ); ?></option>
 		<option value="placement_pools" <?php selected( $competition_format, 'placement_pools' ); ?>><?php esc_html_e( 'Groups of 3 → A/B/C placement pools', 'table-tennis-tournament-for-clubs' ); ?></option>
 	</select>
-	<p class="description"><?php esc_html_e( 'The placement-pool format is available for 9 or more players. Preliminary groups contain 3 or 4 players; first, second, and third place advance to pools A, B, and C. Fourth place in a group of 4 defaults to pool B. Tournament group-size settings also split each A/B/C pool into multiple groups when needed. The No follow-up rounds checkbox controls whether those groups play crossover rounds.', 'table-tennis-tournament-for-clubs' ); ?></p>
+	<p class="description"><?php esc_html_e( 'The placement-pool format is available for 9 or more players. Preliminary groups contain 3 or 4 players; first, second, and third place advance to pools A, B, and C. Fourth place in a group of 4 defaults to pool B. Tournament group-size settings also split each A/B/C pool into multiple groups when needed. Follow-up settings control whether those groups play crossover rounds.', 'table-tennis-tournament-for-clubs' ); ?></p>
+	<?php if ( 'placement_pools' === $competition_format ) : ?>
+	<p><label><input type="checkbox" name="tttc_full_follow_up" value="1" <?php checked( '1', $full_follow_up_rounds ); ?> <?php disabled( $has_scores ); ?>>
+			<?php esc_html_e( 'Play all follow-up rounds', 'table-tennis-tournament-for-clubs' ); ?></label></p>
+	<p class="description"><?php esc_html_e( 'When enabled, players with the same group position play each other in additional rounds; positions with only one player have no match.', 'table-tennis-tournament-for-clubs' ); ?></p>
+	<?php endif; ?>
 </div>
 	<?php if ( 'placement_pools' === $competition_format && count( $this->assigned_player_ids( $post->ID ) ) >= 9 ) : ?>
 	<p class="description"><?php esc_html_e( 'Placement-pool tournaments use automatic group sizes.', 'table-tennis-tournament-for-clubs' ); ?></p>
@@ -881,7 +887,10 @@ final class TTTC_Admin {
 	<p><strong><?php esc_html_e( 'Exact group sizes', 'table-tennis-tournament-for-clubs' ); ?></strong></p>
 	<p><label><input type="checkbox" name="tttc_no_follow_up" value="1" <?php checked( '1', $no_follow_up_rounds ); ?> <?php disabled( $has_scores ); ?>>
 			<?php esc_html_e( 'No follow-up rounds', 'table-tennis-tournament-for-clubs' ); ?></label></p>
+	<p><label><input type="checkbox" name="tttc_full_follow_up" value="1" <?php checked( '1', $full_follow_up_rounds ); ?> <?php disabled( $has_scores ); ?>>
+			<?php esc_html_e( 'Play all follow-up rounds', 'table-tennis-tournament-for-clubs' ); ?></label></p>
 	<p class="description"><?php esc_html_e( 'When enabled, group standings are final and there is no overall winner. When disabled, the configured follow-up rounds are played, including after A/B/C placement pools are split into groups.', 'table-tennis-tournament-for-clubs' ); ?></p>
+	<p class="description"><?php esc_html_e( 'When enabled, players with the same group position play each other in additional rounds; positions with only one player have no match.', 'table-tennis-tournament-for-clubs' ); ?></p>
 	<p><label for="tttc-group-distribution"><strong><?php esc_html_e( 'Group distribution', 'table-tennis-tournament-for-clubs' ); ?></strong></label><br>
 		<select id="tttc-group-distribution" name="tttc_group_distribution" <?php disabled( $has_scores ); ?>>
 			<option value="snake" <?php selected( $group_distribution, 'snake' ); ?>><?php esc_html_e( 'Snake style', 'table-tennis-tournament-for-clubs' ); ?></option>
@@ -1094,6 +1103,8 @@ final class TTTC_Admin {
 			update_post_meta( $post_id, TTTC_Plugin::TOURNAMENT_META_GROUP_DISTRIBUTION, $group_distribution );
 			$no_follow_up_rounds = isset( $_POST['tttc_no_follow_up'] ) ? '1' : '0';
 			update_post_meta( $post_id, TTTC_Plugin::TOURNAMENT_META_NO_FOLLOW_UP, $no_follow_up_rounds );
+			$full_follow_up_rounds = isset( $_POST['tttc_full_follow_up'] ) ? '1' : '0';
+			update_post_meta( $post_id, TTTC_Plugin::TOURNAMENT_META_FULL_FOLLOW_UP, $full_follow_up_rounds );
 			$games = isset( $_POST['tttc_games'] ) ? sanitize_key( wp_unslash( $_POST['tttc_games'] ) ) : '3';
 			if ( ! in_array( $games, array( '1', '3', '5' ), true ) ) {
 				$games = '3';
@@ -1395,6 +1406,7 @@ final class TTTC_Admin {
 			TTTC_Plugin::TOURNAMENT_META_GROUP_SIZES,
 			TTTC_Plugin::TOURNAMENT_META_GROUP_DISTRIBUTION,
 			TTTC_Plugin::TOURNAMENT_META_NO_FOLLOW_UP,
+			TTTC_Plugin::TOURNAMENT_META_FULL_FOLLOW_UP,
 			TTTC_Plugin::TOURNAMENT_META_DESCRIPTION,
 			TTTC_Plugin::TOURNAMENT_META_MAX_PLAYERS,
 			TTTC_Plugin::TOURNAMENT_META_SHOW_PHONE,
@@ -1784,7 +1796,8 @@ final class TTTC_Admin {
 		}
 		$saved_scores = null !== $this->score_form_scores ? $this->score_form_scores : $this->saved_scores( $tournament_id );
 		$no_follow_up_rounds = '1' === get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_NO_FOLLOW_UP, true );
-		$competition  = TTTC_Competition::calculate( $schedule, $saved_scores, $game_formats, $no_follow_up_rounds );
+		$full_follow_up_rounds = '1' === get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_FULL_FOLLOW_UP, true );
+		$competition  = TTTC_Competition::calculate( $schedule, $saved_scores, $game_formats, $no_follow_up_rounds, '', $full_follow_up_rounds );
 		$ordered_stages = array();
 		foreach ( $competition['stages'] as $stage ) {
 			if ( 'final' !== $stage['id'] ) {
@@ -2018,7 +2031,8 @@ final class TTTC_Admin {
 			}
 		}
 		$no_follow_up_rounds = '1' === get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_NO_FOLLOW_UP, true );
-		$competition = TTTC_Competition::calculate( $schedule, $validated, $game_formats, $no_follow_up_rounds );
+		$full_follow_up_rounds = '1' === get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_FULL_FOLLOW_UP, true );
+		$competition = TTTC_Competition::calculate( $schedule, $validated, $game_formats, $no_follow_up_rounds, '', $full_follow_up_rounds );
 		foreach ( $competition['stages'] as $stage ) {
 			foreach ( $stage['matches'] as $match ) {
 				if ( ! $match['players'][0] || ! $match['players'][1] ) {
@@ -2125,9 +2139,10 @@ final class TTTC_Admin {
 				$placement_scores[ $score_key ] = $record['scores'];
 			}
 			$no_follow_up_rounds = '1' === get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_NO_FOLLOW_UP, true );
+			$full_follow_up_rounds = '1' === get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_FULL_FOLLOW_UP, true );
 			$stage_index = 0;
 			while ( true ) {
-				$pool_competitions = TTTC_Public::instance()->placement_pool_competitions( $tournament_id, $schedule, $placement_scores, $game_formats, $no_follow_up_rounds );
+				$pool_competitions = TTTC_Public::instance()->placement_pool_competitions( $tournament_id, $schedule, $placement_scores, $game_formats, $no_follow_up_rounds, $full_follow_up_rounds );
 				$has_stage = false;
 				foreach ( $pool_competitions as $pool_result ) {
 					if ( ! isset( $pool_result['competition']['stages'][ $stage_index ] ) ) {
@@ -2179,9 +2194,10 @@ final class TTTC_Admin {
 			}
 
 			$no_follow_up_rounds = '1' === get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_NO_FOLLOW_UP, true );
+			$full_follow_up_rounds = '1' === get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_FULL_FOLLOW_UP, true );
 			$stage_index = 0;
 			while ( true ) {
-				$competition = TTTC_Competition::calculate( $schedule, $scores, $game_formats, $no_follow_up_rounds );
+				$competition = TTTC_Competition::calculate( $schedule, $scores, $game_formats, $no_follow_up_rounds, '', $full_follow_up_rounds );
 				if ( ! isset( $competition['stages'][ $stage_index ] ) ) {
 					break;
 				}
@@ -2443,7 +2459,8 @@ final class TTTC_Admin {
 		$game_formats = TTTC_Plugin::get_tournament_game_formats( $tournament_id );
 		$saved_scores = $this->saved_scores( $tournament_id );
 		$no_follow_up_rounds = '1' === get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_NO_FOLLOW_UP, true );
-		$competitions = $public->placement_pool_competitions( $tournament_id, $schedule, $saved_scores, $game_formats, $no_follow_up_rounds );
+		$full_follow_up_rounds = '1' === get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_FULL_FOLLOW_UP, true );
+		$competitions = $public->placement_pool_competitions( $tournament_id, $schedule, $saved_scores, $game_formats, $no_follow_up_rounds, $full_follow_up_rounds );
 		if ( ! isset( $competitions[ $pool ]['competition']['stages'][ $stage_index ] ) ) {
 			wp_die( esc_html__( 'The selected crossover round could not be found.', 'table-tennis-tournament-for-clubs' ) );
 		}
@@ -2539,8 +2556,9 @@ final class TTTC_Admin {
 		$phase_scores = TTTC_Plugin::group_scores( $schedule, $all_scores, $phase, '' );
 		$competition = TTTC_Competition::calculate( $schedule, $phase_scores, $games, true );
 		$no_follow_up_rounds = '1' === get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_NO_FOLLOW_UP, true );
+		$full_follow_up_rounds = '1' === get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_FULL_FOLLOW_UP, true );
 		$pool_competitions = 'placement' === $phase
-			? $public->placement_pool_competitions( $tournament_id, $schedule, $all_scores, $game_formats, $no_follow_up_rounds )
+			? $public->placement_pool_competitions( $tournament_id, $schedule, $all_scores, $game_formats, $no_follow_up_rounds, $full_follow_up_rounds )
 			: array();
 		$has_placement_stages = false;
 		foreach ( $pool_competitions as $pool_result ) {
@@ -3009,7 +3027,8 @@ final class TTTC_Admin {
 		}
 
 		$no_follow_up_rounds = '1' === get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_NO_FOLLOW_UP, true );
-		$competition = TTTC_Competition::calculate( $schedule, $scores, $game_formats, $no_follow_up_rounds );
+		$full_follow_up_rounds = '1' === get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_FULL_FOLLOW_UP, true );
+		$competition = TTTC_Competition::calculate( $schedule, $scores, $game_formats, $no_follow_up_rounds, '', $full_follow_up_rounds );
 		foreach ( $competition['stages'] as $stage ) {
 			$games = $game_formats[ $stage['phase'] ];
 			foreach ( $stage['matches'] as $match ) {
