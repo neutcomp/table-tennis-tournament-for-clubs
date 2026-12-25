@@ -2138,6 +2138,12 @@ final class TTTC_Public {
 		$subject = strtr( $subject, $replacements );
 		$body    = strtr( $body, $replacements );
 		$html_body = '<div>' . nl2br( esc_html( $body ) ) . '</div>';
+		$calendar_file = $this->create_calendar_invite( $tournament_id );
+		$attachments = array();
+		if ( $calendar_file ) {
+			$attachments[] = $calendar_file;
+			$html_body .= '<p>' . esc_html__( 'Add the tournament to your calendar using the attached calendar invite.', 'table-tennis-tournament-for-clubs' ) . '</p>';
+		}
 		$tikkie_enabled = '1' === get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_TIKKIE_ENABLED, true );
 		$qr_id = absint( get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_TIKKIE_QR, true ) );
 		$qr_url = $tikkie_enabled && $qr_id && wp_attachment_is_image( $qr_id ) ? wp_get_attachment_image_url( $qr_id, 'large' ) : '';
@@ -2186,7 +2192,75 @@ final class TTTC_Public {
 			$headers[] = 'From: ' . $from;
 		}
 
-		wp_mail( $recipient, $subject, $html_body, $headers );
+		try {
+			wp_mail( $recipient, $subject, $html_body, $headers, $attachments );
+		} finally {
+			if ( $calendar_file && file_exists( $calendar_file ) ) {
+				unlink( $calendar_file );
+			}
+		}
+	}
+
+	private function create_calendar_invite( $tournament_id ) {
+		$date = (string) get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_DATE, true );
+		$time = (string) get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_TIME, true );
+		$start = DateTimeImmutable::createFromFormat( '!Y-m-d H:i', $date . ' ' . $time, wp_timezone() );
+
+		if ( ! $start || $start->format( 'Y-m-d H:i' ) !== $date . ' ' . $time ) {
+			return false;
+		}
+
+		$start_utc = $start->setTimezone( new DateTimeZone( 'UTC' ) );
+		$end_utc = $start_utc->modify( '+1 hour' );
+		$site_host = wp_parse_url( home_url(), PHP_URL_HOST );
+		$event_lines = array(
+			'BEGIN:VCALENDAR',
+			'VERSION:2.0',
+			'PRODID:-//TTTC//Tournament Signup//EN',
+			'CALSCALE:GREGORIAN',
+			'METHOD:PUBLISH',
+			'BEGIN:VEVENT',
+			'UID:tttc-' . absint( $tournament_id ) . '@' . sanitize_text_field( $site_host ? $site_host : 'localhost' ),
+			'DTSTAMP:' . gmdate( 'Ymd\THis\Z' ),
+			'DTSTART:' . $start_utc->format( 'Ymd\THis\Z' ),
+			'DTEND:' . $end_utc->format( 'Ymd\THis\Z' ),
+			'SUMMARY:' . $this->escape_calendar_text( get_the_title( $tournament_id ) ),
+			'DESCRIPTION:' . $this->escape_calendar_text( $this->tournament_url( $tournament_id ) ),
+			'END:VEVENT',
+			'END:VCALENDAR',
+		);
+		$calendar_file = wp_tempnam( 'tttc-tournament-' . absint( $tournament_id ) . '.ics' );
+		if ( ! $calendar_file ) {
+			error_log( 'TTTC: Could not create a temporary tournament calendar invite.' );
+			return false;
+		}
+
+		if ( '.ics' !== strtolower( substr( $calendar_file, -4 ) ) ) {
+			$ics_file = $calendar_file . '.ics';
+			if ( ! rename( $calendar_file, $ics_file ) ) {
+				unlink( $calendar_file );
+				error_log( 'TTTC: Could not prepare the tournament calendar invite attachment.' );
+				return false;
+			}
+			$calendar_file = $ics_file;
+		}
+
+		$contents = implode( "\r\n", $event_lines ) . "\r\n";
+		if ( false === file_put_contents( $calendar_file, $contents, LOCK_EX ) ) {
+			unlink( $calendar_file );
+			error_log( 'TTTC: Could not write the tournament calendar invite.' );
+			return false;
+		}
+
+		return $calendar_file;
+	}
+
+	private function escape_calendar_text( $value ) {
+		return str_replace(
+			array( '\\', "\r\n", "\n", "\r", ',', ';' ),
+			array( '\\\\', '\n', '\n', '\n', '\\,', '\\;' ),
+			(string) $value
+		);
 	}
 
 	private function send_not_joining_email( $tournament_id, $recipient, $name, $reply_to, $reason ) {

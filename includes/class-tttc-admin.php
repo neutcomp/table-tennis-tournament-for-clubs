@@ -241,6 +241,7 @@ final class TTTC_Admin {
 				?>
 	<p>
 		<?php esc_html_e( 'Configure the confirmation email sent after a player signs up for an Upcoming tournament.', 'table-tennis-tournament-for-clubs' ); ?>
+		<?php esc_html_e( 'A calendar invite with the tournament date and time is attached automatically.', 'table-tennis-tournament-for-clubs' ); ?>
 	</p>
 	<form method="post" action="options.php">
 		<?php settings_fields( 'tttc_email_settings' ); ?>

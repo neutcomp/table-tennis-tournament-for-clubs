@@ -663,6 +663,12 @@ msgstr "Scores"
 msgid "Configure the confirmation email sent after a player signs up for an Upcoming tournament."
 msgstr "Configureer de bevestigingsmail die wordt verzonden nadat een speler zich aanmeldt voor een aankomend toernooi."
 
+msgid "A calendar invite with the tournament date and time is attached automatically."
+msgstr "Een agenda-uitnodiging met de datum en tijd van het toernooi wordt automatisch bijgevoegd."
+
+msgid "Add the tournament to your calendar using the attached calendar invite."
+msgstr "Voeg het toernooi toe aan je agenda met de bijgevoegde agenda-uitnodiging."
+
 msgid "Send from email address"
 msgstr "Verzenden vanaf e-mailadres"
 
