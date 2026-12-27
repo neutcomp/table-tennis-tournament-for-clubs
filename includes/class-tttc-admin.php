@@ -516,6 +516,9 @@ final class TTTC_Admin {
 				'order'          => 'DESC',
 			)
 		);
+		usort( $recent_tournaments, function ( $first, $second ) {
+			return absint( get_post_meta( $second->ID, TTTC_Plugin::TOURNAMENT_META_VISITS, true ) ) - absint( get_post_meta( $first->ID, TTTC_Plugin::TOURNAMENT_META_VISITS, true ) );
+		} );
 		$tournament_types    = array( 'senior' => 0, 'youth' => 0, 'both' => 0 );
 		$tournament_statuses = array_fill_keys( array_keys( TTTC_Plugin::statuses() ), 0 );
 		$participant_total   = 0;
