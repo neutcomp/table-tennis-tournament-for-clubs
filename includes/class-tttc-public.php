@@ -486,6 +486,12 @@ final class TTTC_Public {
 			TTTC_VERSION . '.' . filemtime( TTTC_PATH . 'assets/public.js' ),
 			true
 		);
+		$date_time = $this->display_date_time( $stored_date, get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_TIME, true ) );
+		$this->add_page_meta(
+			get_the_title( $tournament_id ),
+			__( 'Table tennis tournament', 'table-tennis-tournament-for-clubs' ) . ' - ' . $date_time,
+			$this->tournament_url( $tournament_id )
+		);
 		get_header();
 		$this->render_tournament_detail( $tournament_id );
 		get_footer();
@@ -774,10 +780,44 @@ final class TTTC_Public {
 		}
 
 		wp_enqueue_style( 'tttc-public', TTTC_URL . 'assets/public.css', array(), TTTC_VERSION . '.' . filemtime( TTTC_PATH . 'assets/public.css' ) );
+		$this->add_page_meta(
+			TTTC_Plugin::get_player_name( $player_id ),
+			get_bloginfo( 'description' ),
+			home_url( 'speler/' . get_post_field( 'post_name', $player_id ) . '/' . $player_id . '/' )
+		);
 		get_header();
 		$this->render_player_detail( $player_id );
 		get_footer();
 		exit;
+	}
+
+	// These pages are rewrite-only, so WordPress would otherwise give them the homepage title.
+	private function add_page_meta( $title, $description, $url ) {
+		add_filter(
+			'document_title_parts',
+			function () use ( $title ) {
+				return array(
+					'title' => $title,
+					'site'  => get_bloginfo( 'name', 'display' ),
+				);
+			}
+		);
+		add_action(
+			'wp_head',
+			function () use ( $title, $description, $url ) {
+				$tags = array(
+					'og:type'        => 'website',
+					'og:site_name'   => get_bloginfo( 'name' ),
+					'og:title'       => $title,
+					'og:description' => $description,
+					'og:url'         => $url,
+					'og:image'       => get_site_icon_url( 512 ),
+				);
+				foreach ( array_filter( $tags ) as $property => $content ) {
+					printf( '<meta property="%s" content="%s">' . "\n", esc_attr( $property ), esc_attr( $content ) );
+				}
+			}
+		);
 	}
 
 	private function render_player_detail( $player_id ) {
