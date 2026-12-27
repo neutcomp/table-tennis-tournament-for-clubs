@@ -969,11 +969,19 @@ final class TTTC_Public {
 				}
 			}
 		}
+		if ( ! $show_player_ratings ) {
+			usort( $not_joining_responses, function ( $first, $second ) {
+				return strnatcasecmp( remove_accents( $first['name'] ), remove_accents( $second['name'] ) );
+			} );
+		}
 		$player_positions = array();
 		foreach ( $players as $position => $player ) {
 			$player_positions[ $player->ID ] = $position;
 		}
-		usort( $players, function ( $first, $second ) use ( $player_ratings, $player_positions ) {
+		usort( $players, function ( $first, $second ) use ( $player_ratings, $player_positions, $show_player_ratings ) {
+			if ( ! $show_player_ratings ) {
+				return strnatcasecmp( remove_accents( TTTC_Plugin::get_player_name( $first ) ), remove_accents( TTTC_Plugin::get_player_name( $second ) ) );
+			}
 			$rating_order = ( isset( $player_ratings[ $second->ID ] ) ? $player_ratings[ $second->ID ] : 0 ) <=> ( isset( $player_ratings[ $first->ID ] ) ? $player_ratings[ $first->ID ] : 0 );
 			return 0 !== $rating_order ? $rating_order : $player_positions[ $first->ID ] <=> $player_positions[ $second->ID ];
 		} );
@@ -1054,7 +1062,7 @@ final class TTTC_Public {
 		<?php endif; ?>
 		<?php if ( ! $is_active ) : ?>
 		<details class="tttc-public-tournament__players">
-			<summary><span><?php esc_html_e( 'Players', 'table-tennis-tournament-for-clubs' ); ?> (<?php echo esc_html( count( $players ) + count( $not_joining_responses ) ); ?>)</span> <span
+			<summary><span><?php esc_html_e( 'Players', 'table-tennis-tournament-for-clubs' ); ?> (<?php echo esc_html( count( $players ) ); ?>)<?php if ( ! empty( $not_joining_responses ) ) : ?> / <?php esc_html_e( 'Not joining', 'table-tennis-tournament-for-clubs' ); ?> (<?php echo esc_html( count( $not_joining_responses ) ); ?>)<?php endif; ?></span> <span
 					class="tttc-players-expand-label"><?php esc_html_e( 'expand', 'table-tennis-tournament-for-clubs' ); ?></span><span
 					class="tttc-players-collapse-label"><?php esc_html_e( 'collapse', 'table-tennis-tournament-for-clubs' ); ?></span>
 			</summary>

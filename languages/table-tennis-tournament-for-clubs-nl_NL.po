@@ -453,6 +453,9 @@ msgstr "Je antwoord is gemaild, maar kon niet worden opgeslagen in de spelerslij
 msgid "Reported as not joining"
 msgstr "Heeft aangegeven niet mee te doen"
 
+msgid "Not joining"
+msgstr "Doet niet mee"
+
 msgid "Not joining %s"
 msgstr "Doet niet mee aan %s"
 
