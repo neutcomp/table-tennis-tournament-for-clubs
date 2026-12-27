@@ -919,6 +919,7 @@ final class TTTC_Public {
 	public function tournaments_shortcode( $atts ) {
 		wp_enqueue_style( 'tttc-public', TTTC_URL . 'assets/public.css', array(), TTTC_VERSION . '.' . filemtime( TTTC_PATH . 'assets/public.css' ) );
 		$atts = shortcode_atts( array( 'id' => 0, 'limit' => 10 ), $atts, 'tttc_tournaments' );
+		$can_view_internal = current_user_can( 'edit_posts' );
 		$args = array(
 			'post_type'      => TTTC_Plugin::TOURNAMENT_POST_TYPE,
 			'post_status'    => 'publish',
@@ -932,20 +933,22 @@ final class TTTC_Public {
 					'value'   => array( 'draft', 'cancelled' ),
 					'compare' => 'NOT IN',
 				),
-				array(
-					'relation' => 'OR',
-					array(
-						'key'     => TTTC_Plugin::TOURNAMENT_META_HIDE_FROM_OVERVIEW,
-						'value'   => '1',
-						'compare' => '!=',
-					),
-					array(
-						'key'     => TTTC_Plugin::TOURNAMENT_META_HIDE_FROM_OVERVIEW,
-						'compare' => 'NOT EXISTS',
-					),
-				),
 			),
 		);
+		if ( ! $can_view_internal ) {
+			$args['meta_query'][] = array(
+				'relation' => 'OR',
+				array(
+					'key'     => TTTC_Plugin::TOURNAMENT_META_HIDE_FROM_OVERVIEW,
+					'value'   => '1',
+					'compare' => '!=',
+				),
+				array(
+					'key'     => TTTC_Plugin::TOURNAMENT_META_HIDE_FROM_OVERVIEW,
+					'compare' => 'NOT EXISTS',
+				),
+			);
+		}
 		if ( absint( $atts['id'] ) ) {
 			$args['p'] = absint( $atts['id'] );
 		}
@@ -958,8 +961,13 @@ final class TTTC_Public {
 			$query->the_post();
 			$post_id     = get_the_ID();
 			$status      = get_post_meta( $post_id, TTTC_Plugin::TOURNAMENT_META_STATUS, true );
+			$is_internal = '1' === get_post_meta( $post_id, TTTC_Plugin::TOURNAMENT_META_HIDE_FROM_OVERVIEW, true );
 			$signup_open = $this->is_signup_open( $post_id );
 			$title       = '<a href="' . esc_url( $this->tournament_url( $post_id ) ) . '">' . esc_html( get_the_title() ) . '</a>';
+			$card_class  = 'tttc-tournament tttc-tournament--' . esc_attr( $status );
+			if ( $can_view_internal && $is_internal ) {
+				$card_class .= ' tttc-tournament--internal';
+			}
 			$action_link = '';
 			if ( 'upcoming' === $status ) {
 				if ( $signup_open ) {
@@ -972,7 +980,7 @@ final class TTTC_Public {
 			} elseif ( 'completed' === $status ) {
 				$action_link = '<p class="tttc-tournament-action"><a href="' . esc_url( $this->tournament_url( $post_id ) ) . '" class="tttc-tournament-btn tttc-tournament-btn--completed">' . esc_html__( 'Show results', 'table-tennis-tournament-for-clubs' ) . ' &rarr;</a></p>';
 			}
-			$output .= '<article class="tttc-tournament tttc-tournament--' . esc_attr( $status ) . '"><header class="tttc-tournament__header"><h3>' . $title . '</h3></header><dl class="tttc-tournament__details"><div class="tttc-tournament__detail-item"><dt>' . esc_html__( 'Date', 'table-tennis-tournament-for-clubs' ) . '</dt><dd>' . esc_html( $this->display_date_time( get_post_meta( $post_id, TTTC_Plugin::TOURNAMENT_META_DATE, true ), get_post_meta( $post_id, TTTC_Plugin::TOURNAMENT_META_TIME, true ) ) ) . '</dd></div></dl>' . $action_link . '</article>';
+			$output .= '<article class="' . esc_attr( $card_class ) . '"><header class="tttc-tournament__header"><h3>' . $title . '</h3></header><dl class="tttc-tournament__details"><div class="tttc-tournament__detail-item"><dt>' . esc_html__( 'Date', 'table-tennis-tournament-for-clubs' ) . '</dt><dd>' . esc_html( $this->display_date_time( get_post_meta( $post_id, TTTC_Plugin::TOURNAMENT_META_DATE, true ), get_post_meta( $post_id, TTTC_Plugin::TOURNAMENT_META_TIME, true ) ) ) . '</dd></div></dl>' . $action_link . '</article>';
 		}
 		wp_reset_postdata();
 		return $output . '</div>';

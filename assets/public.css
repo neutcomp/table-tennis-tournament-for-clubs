@@ -193,6 +193,10 @@ ul.tttc-breadcrumbs__list > li::after {
   overflow: hidden;
 }
 
+.tttc-tournament--internal {
+  background: #fff8c5;
+}
+
 .tttc-tournament::before {
   content: "";
   position: absolute;
