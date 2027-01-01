@@ -458,13 +458,16 @@ final class TTTC_Public {
 			exit;
 		}
 
-		if ( is_user_logged_in() && '1' === get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_ASK_JOINING, true ) ) {
+		if ( is_user_logged_in() && ( '1' === get_post_meta( $tournament_id, TTTC_Plugin::TOURNAMENT_META_ASK_JOINING, true ) || ( current_user_can( 'edit_posts' ) && current_user_can( 'edit_post', $tournament_id ) ) ) ) {
 			nocache_headers();
 		}
 
 		$this->handle_signup( $tournament_id );
 
 		wp_enqueue_style( 'tttc-public', TTTC_URL . 'assets/public.css', array(), TTTC_VERSION . '.' . filemtime( TTTC_PATH . 'assets/public.css' ) );
+		if ( current_user_can( 'edit_posts' ) && current_user_can( 'edit_post', $tournament_id ) ) {
+			wp_enqueue_style( 'dashicons' );
+		}
 		wp_enqueue_script(
 			'tttc-qrcode',
 			TTTC_URL . 'assets/vendor/qrcode.js',
@@ -1069,6 +1072,12 @@ final class TTTC_Public {
 				<?php if ( $max_players > 0 ) : ?>
 				<?php /* translators: %d is the maximum number of players. */ ?>
 				<p class="tttc-public-tournament__max-players"><?php printf( esc_html__( 'Maximum players: %d', 'table-tennis-tournament-for-clubs' ), $max_players ); ?></p>
+				<?php endif; ?>
+				<?php if ( current_user_can( 'edit_posts' ) && current_user_can( 'edit_post', $tournament_id ) && ! in_array( $status, array( 'active', 'completed' ), true ) ) : ?>
+				<div class="tttc-public-tournament__admin-links">
+					<a href="<?php echo esc_url( admin_url( 'admin.php?page=tttc-assignments&tournament_id=' . $tournament_id ) ); ?>"><span class="dashicons dashicons-groups" aria-hidden="true"></span> <?php esc_html_e( 'Tournament Players', 'table-tennis-tournament-for-clubs' ); ?></a>
+					<a href="<?php echo esc_url( admin_url( 'admin.php?page=tttc-order&tournament_id=' . $tournament_id ) ); ?>"><span class="dashicons dashicons-sort" aria-hidden="true"></span> <?php esc_html_e( 'Order Players', 'table-tennis-tournament-for-clubs' ); ?></a>
+				</div>
 				<?php endif; ?>
 			</div>
 			<?php if ( $page_url && ! $is_active && ! $is_signup_confirmation ) : ?>
