@@ -173,6 +173,10 @@ final class TTTC_Plugin {
 			return array();
 		}
 
+		if ( 17 === $player_count ) {
+			return array( 3, 3, 3, 3, 3, 2 );
+		}
+
 		$remainder = $player_count % 3;
 		$group_count = (int) floor( $player_count / 3 );
 		$four_player_groups = 0;

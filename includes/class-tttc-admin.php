@@ -878,7 +878,7 @@ final class TTTC_Admin {
 		<option value="standard" <?php selected( $competition_format, 'standard' ); ?>><?php esc_html_e( 'Standard groups and follow-up rounds', 'table-tennis-tournament-for-clubs' ); ?></option>
 		<option value="placement_pools" <?php selected( $competition_format, 'placement_pools' ); ?>><?php esc_html_e( 'Groups of 3 → A/B/C placement pools', 'table-tennis-tournament-for-clubs' ); ?></option>
 	</select>
-	<p class="description"><?php esc_html_e( 'The placement-pool format is available for 9 or more players. Preliminary groups contain 3 or 4 players; first, second, and third place advance to pools A, B, and C. Fourth place in a group of 4 defaults to pool B. Tournament group-size settings also split each A/B/C pool into multiple groups when needed. Follow-up settings control whether those groups play crossover rounds.', 'table-tennis-tournament-for-clubs' ); ?></p>
+	<p class="description"><?php esc_html_e( 'The placement-pool format is available for 9 or more players. Preliminary groups contain 3 or 4 players, except that 17-player tournaments use five groups of 3 and one group of 2. First, second, and third place advance to pools A, B, and C. Fourth place in a group of 4 defaults to pool B. Tournament group-size settings also split each A/B/C pool into multiple groups when needed. Follow-up settings control whether those groups play crossover rounds.', 'table-tennis-tournament-for-clubs' ); ?></p>
 	<?php if ( 'placement_pools' === $competition_format ) : ?>
 	<p><label><input type="checkbox" name="tttc_full_follow_up" value="1" <?php checked( '1', $full_follow_up_rounds ); ?> <?php disabled( $has_scores ); ?>>
 			<?php esc_html_e( 'Play all follow-up rounds', 'table-tennis-tournament-for-clubs' ); ?></label></p>
