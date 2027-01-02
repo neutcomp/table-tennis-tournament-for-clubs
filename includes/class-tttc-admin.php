@@ -885,16 +885,15 @@ final class TTTC_Admin {
 	<p class="description"><?php esc_html_e( 'When enabled, players with the same group position play each other in additional rounds; positions with only one player have no match.', 'table-tennis-tournament-for-clubs' ); ?></p>
 	<?php endif; ?>
 </div>
-	<?php if ( 'placement_pools' === $competition_format && count( $this->assigned_player_ids( $post->ID ) ) >= 9 ) : ?>
-	<p class="description"><?php esc_html_e( 'Placement-pool tournaments use automatic group sizes.', 'table-tennis-tournament-for-clubs' ); ?></p>
-	<?php else : ?>
 	<p><strong><?php esc_html_e( 'Exact group sizes', 'table-tennis-tournament-for-clubs' ); ?></strong></p>
+	<?php if ( 'placement_pools' !== $competition_format ) : ?>
 	<p><label><input type="checkbox" name="tttc_no_follow_up" value="1" <?php checked( '1', $no_follow_up_rounds ); ?> <?php disabled( $has_scores ); ?>>
 			<?php esc_html_e( 'No follow-up rounds', 'table-tennis-tournament-for-clubs' ); ?></label></p>
 	<p><label><input type="checkbox" name="tttc_full_follow_up" value="1" <?php checked( '1', $full_follow_up_rounds ); ?> <?php disabled( $has_scores ); ?>>
 			<?php esc_html_e( 'Play all follow-up rounds', 'table-tennis-tournament-for-clubs' ); ?></label></p>
 	<p class="description"><?php esc_html_e( 'When enabled, group standings are final and there is no overall winner. When disabled, the configured follow-up rounds are played, including after A/B/C placement pools are split into groups.', 'table-tennis-tournament-for-clubs' ); ?></p>
 	<p class="description"><?php esc_html_e( 'When enabled, players with the same group position play each other in additional rounds; positions with only one player have no match.', 'table-tennis-tournament-for-clubs' ); ?></p>
+	<?php endif; ?>
 	<p><label for="tttc-group-distribution"><strong><?php esc_html_e( 'Group distribution', 'table-tennis-tournament-for-clubs' ); ?></strong></label><br>
 		<select id="tttc-group-distribution" name="tttc_group_distribution" <?php disabled( $has_scores ); ?>>
 			<option value="snake" <?php selected( $group_distribution, 'snake' ); ?>><?php esc_html_e( 'Snake style', 'table-tennis-tournament-for-clubs' ); ?></option>
@@ -926,7 +925,6 @@ final class TTTC_Admin {
 			<?php endfor; ?>
 		</tbody>
 	</table>
-	<?php endif; ?>
 </section>
 <?php
 	}
@@ -1131,8 +1129,7 @@ final class TTTC_Admin {
 			}
 
 			$assigned_count = count( $this->assigned_player_ids( $post_id ) );
-			$uses_custom_group_sizes = 'placement_pools' !== $competition_format || $assigned_count < 9;
-			if ( isset( $_POST['tttc_group_sizes'] ) && 'active' !== $previous_status && $uses_custom_group_sizes ) {
+			if ( isset( $_POST['tttc_group_sizes'] ) && 'active' !== $previous_status ) {
 				$group_sizes = TTTC_Plugin::sanitize_group_sizes( wp_unslash( $_POST['tttc_group_sizes'] ) );
 				if ( false === $group_sizes || ( ! empty( $group_sizes ) && array_sum( $group_sizes ) !== $assigned_count ) ) {
 					$this->group_size_error = true;
@@ -1146,8 +1143,7 @@ final class TTTC_Admin {
 
 		$stored_group_sizes = TTTC_Plugin::get_tournament_group_sizes( $post_id );
 		$assigned_count = count( $this->assigned_player_ids( $post_id ) );
-		$uses_custom_group_sizes = 'placement_pools' !== TTTC_Plugin::get_tournament_competition_format( $post_id ) || $assigned_count < 9;
-		if ( $uses_custom_group_sizes && ( false === $stored_group_sizes || ( ! empty( $stored_group_sizes ) && array_sum( $stored_group_sizes ) !== $assigned_count ) ) ) {
+		if ( false === $stored_group_sizes || ( ! empty( $stored_group_sizes ) && array_sum( $stored_group_sizes ) !== $assigned_count ) ) {
 			$this->group_size_error = true;
 		}
 		if ( 'active' === $status && 'active' !== $previous_status && $this->group_size_error ) {
@@ -1599,8 +1595,7 @@ final class TTTC_Admin {
 		}
 		$current_status = get_post_meta( $post_id, TTTC_Plugin::TOURNAMENT_META_STATUS, true );
 		$assigned_count = count( $this->assigned_player_ids( $post_id ) );
-		$uses_custom_group_sizes = 'placement_pools' !== TTTC_Plugin::get_tournament_competition_format( $post_id ) || $assigned_count < 9;
-		if ( 'active' === $status && 'active' !== $current_status && $uses_custom_group_sizes ) {
+		if ( 'active' === $status && 'active' !== $current_status ) {
 			$group_sizes = TTTC_Plugin::get_tournament_group_sizes( $post_id );
 			if ( false === $group_sizes || ( ! empty( $group_sizes ) && array_sum( $group_sizes ) !== $assigned_count ) ) {
 				wp_send_json_error(

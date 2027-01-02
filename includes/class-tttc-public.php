@@ -254,7 +254,7 @@ final class TTTC_Public {
 		$players      = $this->assigned_players( $tournament_id );
 		$distribution = TTTC_Plugin::get_tournament_group_distribution( $tournament_id );
 		if ( 'placement_pools' === TTTC_Plugin::get_tournament_competition_format( $tournament_id ) ) {
-			$placement_schedule = $this->placement_schedule_from_players( $players, $distribution );
+			$placement_schedule = $this->placement_schedule_from_players( $tournament_id, $players, $distribution );
 			if ( ! empty( $placement_schedule ) ) {
 				return $placement_schedule;
 			}
@@ -365,8 +365,16 @@ final class TTTC_Public {
 		return $schedule;
 	}
 
-	private function placement_schedule_from_players( $players, $distribution = 'snake' ) {
-		$sizes = TTTC_Plugin::placement_group_sizes( count( $players ) );
+	private function placement_schedule_from_players( $tournament_id, $players, $distribution = 'snake' ) {
+		if ( count( $players ) < 9 ) {
+			return array();
+		}
+		$sizes = TTTC_Plugin::get_tournament_group_sizes( $tournament_id );
+		if ( ! is_array( $sizes ) || empty( $sizes ) ) {
+			$sizes = TTTC_Plugin::placement_group_sizes( count( $players ) );
+		} elseif ( array_sum( $sizes ) !== count( $players ) ) {
+			return array();
+		}
 		if ( empty( $sizes ) ) {
 			return array();
 		}
