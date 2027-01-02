@@ -156,13 +156,17 @@
 
 				var groupSizes = null;
 				if (config.placementFormat && selectedPlayers.length >= 9) {
-					var groupCount = Math.floor(selectedPlayers.length / 3);
-					groupSizes = Array(groupCount).fill(3);
-					var remainder = selectedPlayers.length % 3;
-					var fourPlayerGroups = 1 === remainder ? 1 : 2 === remainder ? 2 : 0;
-					var offset = Math.floor((groupCount - 1) / 2);
-					for (var fourGroup = 0; fourGroup < fourPlayerGroups; fourGroup++) {
-						groupSizes[offset + fourGroup] = 4;
+					if (17 === selectedPlayers.length) {
+						groupSizes = [3, 3, 3, 3, 3, 2];
+					} else {
+						var groupCount = Math.floor(selectedPlayers.length / 3);
+						groupSizes = Array(groupCount).fill(3);
+						var remainder = selectedPlayers.length % 3;
+						var fourPlayerGroups = 1 === remainder ? 1 : 2 === remainder ? 2 : 0;
+						var offset = Math.floor((groupCount - 1) / 2);
+						for (var fourGroup = 0; fourGroup < fourPlayerGroups; fourGroup++) {
+							groupSizes[offset + fourGroup] = 4;
+						}
 					}
 				} else if (Array.isArray(config.groupSizes) && config.groupSizes.length) {
 					groupSizes = config.groupSizes;
